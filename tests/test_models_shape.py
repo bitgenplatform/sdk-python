@@ -15,10 +15,12 @@ from bitgen.models import (
     Account,
     Apikey,
     BankAccount,
+    Bot,
     Core,
     Customer,
     Order,
     StakingMovement,
+    Strategy,
     Transaction,
     Wallet,
     WebhookSubscriptions,
@@ -26,7 +28,9 @@ from bitgen.models import (
 from bitgen.models import Asset as AssetModel
 from tests.test_apikeys import APIKEY
 from tests.test_asset import ETH
+from tests.test_autotrading import STRATEGY
 from tests.test_bank import ACCOUNT as BANK_ACCOUNT
+from tests.test_bot import BOT
 from tests.test_core import STAKING_CORE
 from tests.test_custody import WALLET
 from tests.test_customer import ACCOUNT, CUSTOMER
@@ -47,6 +51,8 @@ CASES: list[tuple[Callable[[Mapping[str, Any]], object], dict[str, Any]]] = [
     (StakingMovement.from_dict, MOVEMENT),
     (WebhookSubscriptions.from_dict, SUBSCRIPTIONS),
     (Apikey.from_dict, APIKEY),
+    (Bot.from_dict, BOT),
+    (Strategy.from_dict, STRATEGY),
 ]
 
 

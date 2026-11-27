@@ -1,4 +1,4 @@
-# bitgen-sdk — v1.0.4
+# bitgen-sdk — v1.1.0
 
 Official Python SDK for the BITGEN API v4 — server-side, Python 3.11+, no dependency beyond the standard library.
 Install it with `pip install bitgen-sdk`.
@@ -31,6 +31,8 @@ Resources, in the order of an integration:
 - [Webhooks](readme/resource/webhooks.md) — `client.webhooks`
 - [API keys](readme/resource/apikeys.md) — `client.apikeys`
 - [Assets](readme/resource/asset.md) — `client.asset`
+- [Bots](readme/resource/bot.md) — `client.bot`
+- [Automated trading](readme/resource/autotrading.md) — `client.autotrading`
 
 ## License
 

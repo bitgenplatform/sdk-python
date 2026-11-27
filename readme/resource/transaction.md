@@ -1,6 +1,6 @@
 # Transactions
 
-The transaction journal is the unified, read-only record of the fiat and crypto movements of your organization: bank deposits and withdrawals, custody deposits and withdrawals, and the internal legs of sales and staking. Transactions are created by the platform — never through the API — and referenced by the other resources: `client.bank.withdraw()` and `client.custody.withdraw()` return the uuid of the transaction they create. `client.transaction` lists and reads them.
+The transaction journal is the unified, read-only record of the fiat and crypto movements of your organization: bank deposits and withdrawals, custody deposits and withdrawals, and the internal legs of sales and staking. Transactions are created by the platform — never through the API — and referenced by the other resources: `client.bank.withdraw()` and `client.custody.withdraw()` return the uuid of the transaction they create. `client.transaction` lists and reads them. The journal is about what your customers move: the transactions of your **bots** are left out of it ([Bots](bot.md)).
 
 Examples use `client`, a configured `BitgenClient` ([Configuration](../configuration.md)), and `customer`, the `Created` returned by `client.customer.create()`.
 

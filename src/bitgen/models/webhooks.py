@@ -59,6 +59,8 @@ class WebhookEventName(metaclass=ConstantsMeta):
     STAKING_CLAIMED: Final = "staking.claimed"
     ALERT_OPENED: Final = "alert.opened"
     ALERT_STATUS: Final = "alert.status"
+    AITRADING_SETUP: Final = "aitrading.setup"
+    AITRADING_ACTION: Final = "aitrading.action"
 
     VALUES: Final[tuple[str, ...]] = (
         USER_CREATED,
@@ -94,6 +96,8 @@ class WebhookEventName(metaclass=ConstantsMeta):
         STAKING_CLAIMED,
         ALERT_OPENED,
         ALERT_STATUS,
+        AITRADING_SETUP,
+        AITRADING_ACTION,
     )
     """Every value, in the order of the contract"""
 

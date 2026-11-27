@@ -30,7 +30,7 @@ _HEADING = re.compile(r"^#{1,6} (.+)$", re.MULTILINE)
 _ROUTE = re.compile(r"\b(GET|POST|PUT|PATCH|DELETE)\s+/[^\s`\"']*")
 # a bare API path between backticks or quotes (prose, tables, code blocks alike)
 _API_PATH = re.compile(
-    r"[`\"']/(?:customer|account|bank|custody|trading|transaction|staking|applications|webhooks?|organization/|asset|ticker)(?:[/?{][^`\"']*)?[`\"']"
+    r"[`\"']/(?:customer|account|bank|custody|trading|transaction|staking|applications|webhooks?|organization/|asset|ticker|bot|extension)(?:[/?{][^`\"']*)?[`\"']"
 )
 # the `path` of an ApikeyLog is a value the API returns ("GET /custody/…"), shown as such in apikeys.md
 _ALLOWED = {"readme/resource/apikeys.md": ["GET /custody/…"]}

@@ -11,7 +11,9 @@ from bitgen._http.transport import HttpTransport
 from bitgen.constants import Env
 from bitgen.resources.apikeys import ApikeysResource
 from bitgen.resources.asset import AssetResource
+from bitgen.resources.autotrading import AutotradingResource
 from bitgen.resources.bank import BankResource
+from bitgen.resources.bot import BotResource
 from bitgen.resources.core import CoreResource
 from bitgen.resources.custody import CustodyResource
 from bitgen.resources.customer import CustomerResource
@@ -27,8 +29,8 @@ _PRINTABLE_ASCII = re.compile(r"[\x20-\x7E]+")
 class BitgenClient:
     """One instance per API key; the resources hang off it (`client.customer`, `client.bank`, `client.custody`,
     `client.trading`, `client.transaction`, `client.staking`, `client.core`, `client.webhooks`, `client.apikeys`,
-    `client.asset`). An invalid configuration raises a `ValueError` (or a `TypeError` on a wrong type) here, before
-    any request is sent.
+    `client.asset`, `client.bot`, `client.autotrading`). An invalid configuration raises a `ValueError` (or a
+    `TypeError` on a wrong type) here, before any request is sent.
 
     ```python
     client = BitgenClient(scope="YOUR_ORGANIZATION_SCOPE", apiKey="YOUR_API_KEY", env=Env.SANDBOX)
@@ -55,6 +57,10 @@ class BitgenClient:
     """The API keys of the organization and the journal of their calls, read-only"""
     asset: AssetResource
     """The catalogue of assets, tickers and EUR price histories"""
+    bot: BotResource
+    """The technical customers the organization runs for its own account, and the modules they serve"""
+    autotrading: AutotradingResource
+    """The strategies of the automated-trading module, which the organization runs for its own account"""
 
     def __init__(
         self,
@@ -97,6 +103,8 @@ class BitgenClient:
         self.webhooks = WebhooksResource(self._http)
         self.apikeys = ApikeysResource(self._http)
         self.asset = AssetResource(self._http)
+        self.bot = BotResource(self._http)
+        self.autotrading = AutotradingResource(self._http)
 
 
 def _require_header_value(value: object, name: str) -> None:

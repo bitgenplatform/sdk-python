@@ -29,6 +29,17 @@ def history(current: float) -> dict[str, list[list[float]]]:
     }
 
 
+def curve(current: float) -> dict[str, list[list[float]]]:
+    """`history()` whose last point is pinned to the current value, as the API answers a strategy curve"""
+    series = history(current)
+
+    for points in series.values():
+        if points:
+            points[-1][1] = current
+
+    return series
+
+
 def asset(
     uuid: str,
     iso: str,
@@ -565,6 +576,139 @@ APIKEY_LOGS: list[dict[str, Any]] = [
     },
 ]
 
+BOT_MODULE: dict[str, Any] = {
+    "uuid": "MODULE_UUID",
+    "createdAt": 1701100000,
+    "state": "ENABLED",
+    "extension": {
+        "uuid": "EXTENSION_UUID",
+        "state": "ENABLED",
+        "name": "auto-trading",
+        "category": "AI",
+        "label": {"fr": "IA trading bot", "en": "AI trading bot"},
+    },
+}
+
+BOTS: dict[str, dict[str, Any]] = {
+    "BOT_UUID": {
+        "uuid": "BOT_UUID",
+        "createdAt": 1701100000,
+        "state": "ENABLED",
+        "isAvailable": True,
+        "login": "bot_xTsIUym8872s@YOUR_ORGANIZATION_SCOPE",
+        "applications": [BOT_MODULE],
+    },
+}
+
+
+STRATEGY_GUARDS: dict[str, Any] = {
+    "stopLoss": True,
+    "stopLossPercent": "10",
+    "takeProfit": True,
+    "takeProfitPercent": "25",
+    "trailingStop": False,
+    "trailingStopPercent": "8",
+    "orderLimits": True,
+    "maxOrderPercent": "25",
+    "minOrderAmount": "10",
+    "autoPause": True,
+    "autoPauseLoss": "5",
+    "autoPauseStreak": "3",
+}
+
+STRATEGY: dict[str, Any] = {
+    "uuid": "STRATEGY_UUID",
+    "updatedAt": 1701100000,
+    "createdAt": 1701000000,
+    "state": "RUNNING",
+    "organization": ORGANIZATION,
+    "bot": {
+        "uuid": "BOT_UUID",
+        "state": "ENABLED",
+        "login": "bot_xTsIUym8872s@YOUR_ORGANIZATION_SCOPE",
+        "account": {"firstname": "ACME", "lastname": None, "fin": None},
+    },
+    "name": "Large cap momentum",
+    "assets": ["BTC", "ETH"],
+    "capital": "250.00",
+    "installment": None,
+    "allocation": "AUTO",
+    "allocations": [],
+    "reinvest": True,
+    "risk": "DYNAMIC",
+    "frequency": "AUTO",
+    "endDate": None,
+    "closing": "SELL_ALL",
+    "guards": STRATEGY_GUARDS,
+    "notifyMode": "THRESHOLDS",
+    "closedAt": None,
+    "nextRunAt": 1701103600,
+    "idleReason": None,
+    "losingStreak": 0,
+    "realisedGains": "4.20",
+    "trades": 3,
+    "engaged": "150.00",
+}
+
+STRATEGY_HISTORY: dict[str, Any] = {
+    "history": curve(162.81),
+    "performance": {"d": 1.16, "w": 4.2, "m": 8.54, "y": None, "all": 8.54},
+    "benchmark": {"d": -0.4, "w": 2.1, "m": 5.0, "y": None, "all": None},
+    "value": "162.81",
+    "engaged": "150.00",
+    "unrealised": "12.81",
+    "realisedGains": "4.20",
+    "trades": 3,
+    "distribution": [
+        {"asset": "ETH", "amount": "101.58", "percent": 62.39},
+        {"asset": "BTC", "amount": "61.23", "percent": 37.61},
+    ],
+}
+
+STRATEGY_JOURNAL: list[dict[str, Any]] = [
+    {
+        "date": 1701100000,
+        "event": "sell",
+        "reason": None,
+        "asset": "BTC",
+        "amount": "0.0004",
+        "quantity": "0",
+        "cash": "24.80",
+        "order": "ORDER_UUID",
+    },
+    {
+        "date": 1701099999,
+        "event": "guard",
+        "reason": "trailing_stop",
+        "asset": "BTC",
+        "amount": None,
+        "quantity": None,
+        "cash": None,
+        "order": "ORDER_UUID",
+    },
+    {
+        "date": 1701000000,
+        "event": "buy",
+        "reason": None,
+        "asset": "ETH",
+        "amount": "25.00",
+        "quantity": "0.0123",
+        "cash": "25.00",
+        "order": "ORDER_UUID",
+    },
+]
+
+AUTOTRADING_PORTFOLIO: dict[str, Any] = {
+    "history": curve(162.81),
+    "performance": {"d": 1.16, "w": 4.2, "m": 8.54, "y": None, "all": 8.54},
+    "benchmark": {"d": -0.4, "w": 2.1, "m": 5.0, "y": None, "all": None},
+    "strategies": 1,
+    "value": "162.81",
+    "engaged": "150.00",
+    "unrealised": "12.81",
+    "realisedGains": "4.20",
+}
+
 
 class DocsHandler(QuietHandler):
     def _route(self) -> None:  # noqa: PLR0912, PLR0915 - one branch per route of the documentation server, it grows with the resources
@@ -696,6 +840,46 @@ class DocsHandler(QuietHandler):
             and segments[4] == "logs"
         ):
             self._answer(200, {"count": len(APIKEY_LOGS), "items": APIKEY_LOGS})
+        elif method == "POST" and segments == ["bot"]:
+            self._answer(201, {"uuid": "BOT_UUID"})
+        elif method == "GET" and segments == ["bot"]:
+            self._answer(200, {"count": len(BOTS), "items": list(BOTS.values())})
+        elif method == "GET" and len(segments) == 3 and segments[0] == "bot" and segments[2] == "assign":
+            self._answer(200, {"count": 1, "items": [BOT_MODULE]})
+        elif method in ("PATCH", "DELETE") and len(segments) == 4 and segments[0] == "bot" and segments[2] == "assign":
+            self._answer(200, {"uuid": segments[1]})
+        elif method == "GET" and len(segments) == 2 and segments[0] == "bot":
+            found_bot = BOTS.get(segments[1])
+            self._error(404, "unknown_bot") if found_bot is None else self._answer(200, found_bot)
+        elif method == "DELETE" and len(segments) == 2 and segments[0] == "bot":
+            self._answer(200, {"uuid": segments[1]})
+        elif method == "POST" and segments == ["extension", "autotrading", "strategy"]:
+            self._answer(201, {"uuid": STRATEGY["uuid"]})
+        elif method == "GET" and segments == ["extension", "autotrading", "strategies"]:
+            self._answer(200, {"count": 1, "items": [STRATEGY]})
+        elif method == "GET" and segments == ["extension", "autotrading", "portfolio"]:
+            self._answer(200, AUTOTRADING_PORTFOLIO)
+        elif (
+            method == "GET"
+            and len(segments) == 5
+            and segments[:3] == ["extension", "autotrading", "strategy"]
+            and segments[4] in ("history", "journal")
+        ):
+            if segments[3] != STRATEGY["uuid"]:
+                self._error(404, "unknown_strategy")
+            elif segments[4] == "history":
+                self._answer(200, STRATEGY_HISTORY)
+            else:
+                self._answer(200, {"count": len(STRATEGY_JOURNAL), "items": STRATEGY_JOURNAL})
+        elif method == "GET" and len(segments) == 4 and segments[:3] == ["extension", "autotrading", "strategy"]:
+            self._answer(200, STRATEGY) if segments[3] == STRATEGY["uuid"] else self._error(404, "unknown_strategy")
+        elif (
+            method in ("PUT", "PATCH")
+            and len(segments) == 4
+            and segments[:3] == ["extension", "autotrading", "strategy"]
+        ):
+            # the API answers an empty list on a write that has nothing to say
+            self._answer(200, []) if segments[3] == STRATEGY["uuid"] else self._error(404, "unknown_strategy")
         elif method == "GET" and segments == ["asset"]:
             self._answer(200, {"count": len(ASSETS), "items": list(ASSETS.values())})
         elif method == "GET" and len(segments) == 2 and segments[0] == "asset":

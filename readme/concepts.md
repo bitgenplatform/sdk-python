@@ -23,7 +23,7 @@ The API handles crypto amounts as **strings** (up to 18 decimals): a Python `flo
 - refuses, with a `ValueError` and before any request, an empty string, a negative or non-finite number, and a `float` Python would write in exponent notation — below `0.0001` or from `1e16`: pass those as strings or as `Decimal`;
 - never rounds or reformats a string: `"0.000000000000000001"` reaches the API untouched.
 
-**Prefer strings or `Decimal`**, even for EUR: `0.1 + 0.2` is `0.30000000000000004` as a `float`. In responses, crypto quantities are strings and EUR amounts are `float`s with 2 decimals.
+**Prefer strings or `Decimal`**, even for EUR: `0.1 + 0.2` is `0.30000000000000004` as a `float`. In responses, crypto quantities are strings and EUR amounts are `float`s with 2 decimals — except in [Automated trading](resource/autotrading.md), where **every** EUR amount is a string, in and out.
 
 **Minimums.** Purchases, sales, on-chain withdrawals and staking movements have minimums — set by BITGEN per environment, subject to change, never hard-coded in the SDK. The API's answer is the source of truth: `416 invalid_amount` for a purchase or a sale, `416 withdraw_below_minimum` for an on-chain withdrawal, `422 amount_below_minimum` for a staking movement. For staking, the provider's minimums are readable in its configuration (`client.staking.providers()`, [Staking](resource/staking.md#providers)).
 
@@ -39,6 +39,8 @@ page.items  # the items of this page, typed models — Page[models.Asset] here
 ```
 
 `Page[T]` is generic: `page.items` is a `list[T]`, and a type checker knows what each item is.
+
+`client.autotrading.journal()` is the one paginated list with a bound: it pages inside a window of ten thousand lines, and its `count` stops there ([Automated trading](resource/autotrading.md#journal)).
 
 ## Query booleans
 

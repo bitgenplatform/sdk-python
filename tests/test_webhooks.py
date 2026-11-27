@@ -208,7 +208,7 @@ def test_catalog_and_catalog_item(webhooks: WebhooksResource, transport: FakeTra
 
 
 def test_the_event_names_of_the_contract() -> None:
-    assert len(WebhookEventName.VALUES) == 33
+    assert len(WebhookEventName.VALUES) == 35
     assert WebhookEventName.USER_IDENTITY_STEP_VALIDATED == "user.identity.step.validated"
     assert WebhookEventName.ORGANIZATION_IDENTITY_REQUEST == "organization.identity.request"
     assert WebhookEventName.ALERT_STATUS == "alert.status"

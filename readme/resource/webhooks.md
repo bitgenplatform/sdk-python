@@ -127,6 +127,7 @@ Returns a `Created`: the `uuid` of the subscription, for `archive`, `reactivate`
 | Custody | `custody.transaction`, `custody.wallet.created`, `custody.sent`, `custody.received` |
 | Trading | `trading.buy`, `trading.sell` |
 | Staking | `staking.requested`, `staking.status`, `staking.rewards`, `staking.claimed` |
+| Automated trading | `aitrading.setup`, `aitrading.action` |
 | Compliance | `alert.opened`, `alert.status` |
 
 Each has its `WebhookEventName` constant (`WebhookEventName.CUSTODY_SENT` for `custody.sent`, `WebhookEventName.USER_IDENTITY_STEP_VALIDATED` for `user.identity.step.validated`…); `subscribe` also accepts any other name, as the catalogue may grow, and a `WebhookType` of the catalogue (its uuid is sent).
@@ -309,3 +310,4 @@ In addition to the [common errors](../errors.md#common-errors):
 - [Trading](trading.md) — `trading.buy`, `trading.sell`
 - [Staking](staking.md) — `staking.requested`, `staking.status`, `staking.rewards`, `staking.claimed`
 - [Transactions](transaction.md) — `bank.transaction`, `custody.transaction`, `alert.opened`, `alert.status`
+- [Automated trading](autotrading.md) — `aitrading.setup`, `aitrading.action`

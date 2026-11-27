@@ -23,6 +23,11 @@ from bitgen.models import (
     StakingMovementKind,
     StakingMovementState,
     StakingPositionState,
+    StrategyExitReason,
+    StrategyFrequency,
+    StrategyJournalEvent,
+    StrategyRisk,
+    StrategyState,
     SubscriberState,
     TradingDirection,
     TransactionSource,
@@ -208,9 +213,57 @@ def main() -> None:  # noqa: PLR0915 - one journey through every resource, it gr
         calls = client.apikeys.logs(key, limit=50)
         assert calls.count == 2 and calls.items[1].status == 416, calls
         refused(lambda: client.apikeys.get("nope"), 404, "unknown_apikey")
+
+        bot = client.bot.create()
+        assert bot.uuid == "BOT_UUID"
+        bots = client.bot.list(includeClosed=True)
+        assert bots.count == 1 and bots.items[0].login.startswith("bot_")
+        read = client.bot.get(bot)
+        assert read.uuid == bot.uuid and read.applications[0].extension.name == "auto-trading"
+        module = client.bot.modules(bot).items[0]
+        client.bot.assign(bot, module)
+        client.bot.detach(bot, module)
+        client.bot.close(bot)
+        refused(lambda: client.bot.get("nope"), 404, "unknown_bot")
+
+        strategy_created = client.autotrading.create(
+            "Large cap momentum",
+            "250.00",
+            StrategyRisk.DYNAMIC,
+            StrategyFrequency.AUTO,
+            assets=[Asset.BTC, Asset.ETH],
+            stopLoss=True,
+            stopLossPercent="10",
+        )
+        assert strategy_created.uuid == "STRATEGY_UUID", strategy_created
+        strategies = client.autotrading.list(includeClosed=True)
+        assert strategies.count == 1 and strategies.items[0].name == "Large cap momentum", strategies
+        strategy = client.autotrading.get(strategy_created)
+        assert (strategy.state, strategy.capital, strategy.engaged) == (StrategyState.RUNNING, "250.00", "150.00")
+        assert strategy.assets == ["BTC", "ETH"] and strategy.allocations == {}, strategy
+        assert strategy.guards.trailingStopPercent == "8" and strategy.bot.login.startswith("bot_"), strategy
+        client.autotrading.update(strategy, strategy.name, "400.00", StrategyRisk.DYNAMIC, StrategyFrequency.AUTO)
+        client.autotrading.pause(strategy)
+        client.autotrading.resume(strategy)
+        client.autotrading.close(strategy)
+        curve = client.autotrading.history(strategy)
+        assert (curve.value, curve.unrealised, curve.performance.d) == ("162.81", "12.81", 1.16), curve
+        assert curve.benchmark.all is None and len(curve.history.d) == 24, curve
+        assert (curve.distribution[0].asset, curve.distribution[0].percent) == ("ETH", 62.39), curve
+        strategy_journal = client.autotrading.journal(strategy, limit=50)
+        assert strategy_journal.count == 3, strategy_journal
+        assert strategy_journal.items[0].event == StrategyJournalEvent.SELL, strategy_journal
+        assert strategy_journal.items[0].order == "ORDER_UUID", strategy_journal
+        assert strategy_journal.items[1].reason == StrategyExitReason.TRAILING_STOP, strategy_journal
+        totals = client.autotrading.portfolio()
+        assert (totals.strategies, totals.value, totals.realisedGains) == (1, "162.81", "4.20"), totals
+        refused(lambda: client.autotrading.get("nope"), 404, "unknown_strategy")
     finally:
         docs.close()
-    resources = "transport, asset, customer, bank, custody, trading, transaction, core, staking, webhooks, apikeys"
+    resources = (
+        "transport, asset, customer, bank, custody, trading, transaction, core, staking, webhooks, apikeys, "
+        "bot, autotrading"
+    )
     print(f"wheel smoke OK ({resources}) — bitgen {bitgen.VERSION} from {origin.parent}")
 
 

@@ -23,13 +23,15 @@ class OrganizationHub:
 
 @dataclass(frozen=True, slots=True)
 class OrganizationSummary:
-    """An organization as a transaction or a staking movement references it — `{ uuid, state, name, hub? }`"""
+    """An organization as a transaction, a staking movement or a strategy references it:
+    `{ uuid, state, name, hub? }`"""
 
     uuid: str
     state: str
     name: str
     hub: OrganizationHub | None
-    """The hub the organization belongs to — `None` when it has none, and never given on a staking movement"""
+    """The hub the organization belongs to — `None` when it has none, and never given on a staking movement nor on
+    a strategy"""
 
     @classmethod
     def from_dict(cls, data: Mapping[str, Any]) -> OrganizationSummary:

@@ -571,9 +571,9 @@ class UserSummaryAccount:
 
 @dataclass(frozen=True, slots=True)
 class UserSummary:
-    """A user as a transaction or a staking movement references them — `{ uuid, state, login, account }`: the customer
-    (`owner`) or the compliance officer in charge (`assignee`). An `owner` carries the customer's `uuid`: it is accepted
-    wherever a customer is expected."""
+    """A user as a transaction, a staking movement or a strategy references them — `{ uuid, state, login, account }`:
+    the customer (`owner`) or the compliance officer in charge (`assignee`). An `owner` carries the customer's
+    `uuid`: it is accepted wherever a customer is expected."""
 
     uuid: str
     state: str

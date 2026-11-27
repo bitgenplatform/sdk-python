@@ -16,6 +16,7 @@ from bitgen.models import (
     AssetRef,
     AssetState,
     AssetTickerDetail,
+    AutotradingPortfolio,
     BankAccount,
     BankDirection,
     Core,
@@ -39,6 +40,16 @@ from bitgen.models import (
     StakingPortfolio,
     StakingPosition,
     StakingPositionState,
+    Strategy,
+    StrategyAssets,
+    StrategyClosing,
+    StrategyFrequency,
+    StrategyHistory,
+    StrategyJournalEntry,
+    StrategyJournalEvent,
+    StrategyNotifyMode,
+    StrategyRisk,
+    StrategyState,
     Subscriber,
     SubscriberState,
     TradingDirection,
@@ -61,7 +72,9 @@ from bitgen.models import Asset as AssetModel
 from bitgen.resources import (
     ApikeysResource,
     AssetResource,
+    AutotradingResource,
     BankResource,
+    BotResource,
     CoreResource,
     CustodyResource,
     CustomerResource,
@@ -97,6 +110,8 @@ cores: CoreResource = client.core
 staking: StakingResource = client.staking
 webhooks: WebhooksResource = client.webhooks
 apikeys: ApikeysResource = client.apikeys
+bots: BotResource = client.bot
+autotrading: AutotradingResource = client.autotrading
 
 
 def journey() -> None:
@@ -299,6 +314,99 @@ def catalogue() -> None:
     del assets, again, by_ref, available, decimals, price, logo, stamp, quote, iso
 
 
+def strategies() -> None:
+    universe: StrategyAssets = ["BTC", Asset.ETH, AssetRef("asset-eth", "ETH", "Ethereum")]
+    # a universe the integrator already holds as a `list[str]`: refused if the argument were typed `list`
+    codes: list[str] = ["BTC", "ETH"]
+    created: Created = client.autotrading.create(
+        "Large cap momentum",
+        Decimal("250.00"),
+        StrategyRisk.DYNAMIC,
+        StrategyFrequency.AUTO,
+        assets=universe,
+        reinvest=True,
+        closing=StrategyClosing.SELL_ALL,
+        notifyMode=StrategyNotifyMode.THRESHOLDS,
+        stopLoss=True,
+        stopLossPercent="10",
+        takeProfit=True,
+        takeProfitPercent=25,
+        trailingStop=False,
+        orderLimits=True,
+        maxOrderPercent=25,
+        minOrderAmount="10",
+        autoPause=True,
+        autoPauseLoss=5,
+        autoPauseStreak=3,
+    )
+    dca: Created = client.autotrading.create(
+        "Monthly ether",
+        "1200.00",
+        StrategyRisk.DCA,
+        StrategyFrequency.MONTHLY,
+        installment=Decimal("100.00"),
+        endDate="2027-01-31",
+    )
+    page: Page[Strategy] = client.autotrading.list(includeClosed=True, offset=0, limit=10)
+    strategy: Strategy = client.autotrading.get(created)
+    again: Strategy = client.autotrading.get(strategy)
+    running: bool = strategy.state == StrategyState.RUNNING
+    ceiling: str = strategy.capital
+    due: str | None = strategy.installment
+    weights: dict[str, str] = strategy.allocations
+    resting: str | None = strategy.idleReason
+    next_pass: int | None = strategy.nextRunAt
+    guard_percent: str = strategy.guards.trailingStopPercent
+    holder: str = strategy.bot.login
+    owner: str = strategy.organization.name
+    client.autotrading.update(
+        strategy,
+        strategy.name,
+        "400.00",
+        StrategyRisk.DYNAMIC,
+        StrategyFrequency.AUTO,
+        assets=codes,
+        stopLoss=True,
+        stopLossPercent="8",
+    )
+    client.autotrading.pause(strategy)
+    client.autotrading.resume(created.uuid)
+    client.autotrading.close(dca)
+    curve: StrategyHistory = client.autotrading.history(strategy)
+    worth: str = curve.value
+    gained: float | None = curve.performance.d
+    against: float | None = curve.benchmark.all
+    share: float = curve.distribution[0].percent
+    journal: Page[StrategyJournalEntry] = client.autotrading.journal(strategy, offset=0, limit=50)
+    line: StrategyJournalEntry = journal.items[0]
+    bought: bool = line.event == StrategyJournalEvent.BUY
+    reason: str | None = line.reason
+    order: str | None = line.order
+    totals: AutotradingPortfolio = client.autotrading.portfolio()
+    live: int = totals.strategies
+    del (
+        page,
+        again,
+        running,
+        ceiling,
+        due,
+        weights,
+        resting,
+        next_pass,
+        guard_percent,
+        holder,
+        owner,
+        worth,
+        gained,
+        against,
+        share,
+        bought,
+        reason,
+        order,
+        live,
+    )
+
+
 try:
     pass
 except BitgenError as error:
@@ -361,3 +469,15 @@ client.webhooks.verify({"delivery_id": "d"}, {}, "secret")  # type: ignore[arg-t
 client.apikeys.get(Created("key"))  # type: ignore[arg-type]
 client.apikeys.list(True)  # type: ignore[misc]
 client.apikeys.logs("key", limit="10")  # type: ignore[arg-type]
+client.autotrading.create("Name", "250.00")  # type: ignore[call-arg]
+client.autotrading.create("Name", "250.00", StrategyRisk.DCA, StrategyFrequency.DAILY, ["BTC"])  # type: ignore[misc]
+client.autotrading.create("Name", "250.00", StrategyRisk.DCA, StrategyFrequency.DAILY, assets=42)  # type: ignore[arg-type]
+client.autotrading.create("Name", "250.00", StrategyRisk.DCA, StrategyFrequency.DAILY, assets=[42])  # type: ignore[list-item]
+client.autotrading.create("Name", "250.00", StrategyRisk.DCA, StrategyFrequency.DAILY, reinvest="yes")  # type: ignore[arg-type]
+client.autotrading.get(42)  # type: ignore[arg-type]
+client.autotrading.get(AssetRef("asset-eth", "ETH", "Ethereum"))  # type: ignore[arg-type]
+client.autotrading.list(True)  # type: ignore[misc]
+client.autotrading.journal("STRATEGY_UUID", 0, 10)  # type: ignore[misc]
+client.autotrading.update("STRATEGY_UUID", "Name", "250.00", StrategyRisk.DCA)  # type: ignore[call-arg]
+StrategyState.RUNNING = "x"  # type: ignore[misc]
+engaged_as_a_number: float = client.autotrading.portfolio().engaged  # type: ignore[assignment]
