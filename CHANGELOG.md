@@ -1,3 +1,9 @@
+## [1.1.1] - 2026-11-28
+
+### Changed
+- `client.autotrading` — `journal()` can answer one more `reason` on a `failed` line, `buy_not_converted`: the purchase was executed but none of the target asset was obtained, and what the euros were converted into stays on the order
+- Documentation: what becomes of what is left on the exchange when an order is `PARKED` — the platform sells it and credits the EUR account with what that sale brings, through a sale that carries a `reference` prefixed `residual:` and shows up in `list()`; BITGEN recovers by hand only what that sale cannot carry. The `reference` of an order is not only one you gave it: the platform sets one on the sale it opens itself
+
 ## [1.1.0] - 2026-11-28
 
 ### Added

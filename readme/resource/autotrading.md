@@ -318,7 +318,7 @@ Returns a `Page` of `StrategyJournalEntry`: `date` (epoch seconds), `event`, `re
 
 Every line about an asset carries the position held after the operation; the lines that only say what the strategy became — a pause, a rest, a closing — carry no quantity. A sale fired by a guard rail writes **two** lines for the same order: the `guard`, which carries the reason, and the `sell`, which carries the amounts — both carry the order. An order line is rewritten when the order settles, gaining its `quantity` and its `cash` instead of adding a second line. The orders themselves are read through [`client.trading`](trading.md).
 
-`reason` depends on the event, so it stays a plain string: the exit reasons of an order are `StrategyExitReason`, a pause says `daily_loss` or `losing_streak`, a closing `end_date` or `capital_consumed`, a closed strategy its closing mode, a rest one of the `StrategyIdleReason` values, and a failure `order_refused`, `sale_not_executed`, `insufficient_funds` or `daily_buy_limit_exceeded`.
+`reason` depends on the event, so it stays a plain string: the exit reasons of an order are `StrategyExitReason`, a pause says `daily_loss` or `losing_streak`, a closing `end_date` or `capital_consumed`, a closed strategy its closing mode, a rest one of the `StrategyIdleReason` values, and a failure `order_refused`, `sale_not_executed`, `buy_not_converted`, `insufficient_funds` or `daily_buy_limit_exceeded`.
 
 This is the one read of the resource that queries the search cluster live: when the cluster cannot answer, the call **raises** instead of answering an empty page — the curve and the portfolio serve their previous photo instead. A failure here means the journal could not be read, not that the strategy did nothing.
 

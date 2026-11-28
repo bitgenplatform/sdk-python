@@ -15,8 +15,8 @@ from bitgen.models.customer import OrderUser
 class OrderState(metaclass=ConstantsMeta):
     """The states of an order the contract lists — `Order.state` is a string, compare it with `OrderState.DONE`.
     A purchase goes `REGISTERED` → `EXECUTING` → `FILLED` → `DELIVERING` → `DONE`; a sale `REGISTERED` →
-    `TRANSFERRING` → `DEPOSITED` → `EXECUTING` → `FILLED` → `DONE`. `PARKED`: executed but nothing was received
-    (terminal); `FAILED`."""
+    `TRANSFERRING` → `DEPOSITED` → `EXECUTING` → `FILLED` → `DONE`. `PARKED`: executed but nothing was
+    received (terminal) — what is left on the exchange is sold and the EUR credited to the account; `FAILED`."""
 
     REGISTERED: Final = "REGISTERED"
     TRANSFERRING: Final = "TRANSFERRING"
@@ -103,7 +103,7 @@ class Order:
     amount: str
     """What was asked, as a string: EUR for a purchase (`"25.00"`), a crypto quantity for a sale"""
     reference: str | None
-    """The idempotency key given, or `None`"""
+    """The idempotency key of the order, or `None`"""
     received: float | None
     """What the customer got, or `None`: the crypto quantity for a purchase, the EUR credited for a sale"""
     executedPrice: float | None
