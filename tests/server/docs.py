@@ -634,7 +634,6 @@ STRATEGY: dict[str, Any] = {
     "installment": None,
     "allocation": "AUTO",
     "allocations": [],
-    "reinvest": True,
     "risk": "DYNAMIC",
     "frequency": "AUTO",
     "endDate": None,

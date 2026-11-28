@@ -230,8 +230,6 @@ class Strategy:
     """`StrategyAllocation` lists the known values: `AUTO`, `MANUAL`"""
     allocations: dict[str, str]
     """The weights of the universe — empty while the bot spreads the capital itself"""
-    reinvest: bool
-    """Whether the gains go back to work"""
     risk: str
     """`StrategyRisk` lists the known values: `PRUDENT`, `BALANCED`, `DYNAMIC`, `OFFENSIVE`, `DCA`"""
     frequency: str
@@ -273,7 +271,6 @@ class Strategy:
             installment=_cast.nullable_string(data, "installment"),
             allocation=_cast.string(data, "allocation"),
             allocations=_cast.string_map(data, "allocations"),
-            reinvest=_cast.boolean(data, "reinvest"),
             risk=_cast.string(data, "risk"),
             frequency=_cast.string(data, "frequency"),
             endDate=_cast.nullable_int(data, "endDate"),

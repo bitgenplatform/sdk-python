@@ -324,7 +324,6 @@ def strategies() -> None:
         StrategyRisk.DYNAMIC,
         StrategyFrequency.AUTO,
         assets=universe,
-        reinvest=True,
         closing=StrategyClosing.SELL_ALL,
         notifyMode=StrategyNotifyMode.THRESHOLDS,
         stopLoss=True,
@@ -473,7 +472,7 @@ client.autotrading.create("Name", "250.00")  # type: ignore[call-arg]
 client.autotrading.create("Name", "250.00", StrategyRisk.DCA, StrategyFrequency.DAILY, ["BTC"])  # type: ignore[misc]
 client.autotrading.create("Name", "250.00", StrategyRisk.DCA, StrategyFrequency.DAILY, assets=42)  # type: ignore[arg-type]
 client.autotrading.create("Name", "250.00", StrategyRisk.DCA, StrategyFrequency.DAILY, assets=[42])  # type: ignore[list-item]
-client.autotrading.create("Name", "250.00", StrategyRisk.DCA, StrategyFrequency.DAILY, reinvest="yes")  # type: ignore[arg-type]
+client.autotrading.create("Name", "250.00", StrategyRisk.DCA, StrategyFrequency.DAILY, stopLoss="yes")  # type: ignore[arg-type]
 client.autotrading.get(42)  # type: ignore[arg-type]
 client.autotrading.get(AssetRef("asset-eth", "ETH", "Ethereum"))  # type: ignore[arg-type]
 client.autotrading.list(True)  # type: ignore[misc]

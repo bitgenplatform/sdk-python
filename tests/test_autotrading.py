@@ -65,7 +65,6 @@ STRATEGY: dict[str, Any] = {
     "installment": None,
     "allocation": "AUTO",
     "allocations": [],
-    "reinvest": True,
     "risk": "DYNAMIC",
     "frequency": "AUTO",
     "endDate": None,
@@ -157,7 +156,6 @@ FRAME: dict[str, Any] = {
     "installment": 11,
     "endDate": "2027-01-31",
     "allocation": StrategyAllocation.AUTO,
-    "reinvest": False,
     "closing": StrategyClosing.KEEP,
     "notifyMode": StrategyNotifyMode.DAILY,
     "stopLoss": True,
@@ -183,7 +181,6 @@ SENT: dict[str, Any] = {
     "installment": "11",
     "endDate": "2027-01-31",
     "allocation": "AUTO",
-    "reinvest": False,
     "closing": "KEEP",
     "notifyMode": "DAILY",
     "stopLoss": True,
@@ -249,7 +246,6 @@ def test_create_sends_every_field_in_the_slot_it_was_given(
         installment=FRAME["installment"],
         endDate=FRAME["endDate"],
         allocation=FRAME["allocation"],
-        reinvest=FRAME["reinvest"],
         closing=FRAME["closing"],
         notifyMode=FRAME["notifyMode"],
         stopLoss=FRAME["stopLoss"],
@@ -271,7 +267,7 @@ def test_create_sends_every_field_in_the_slot_it_was_given(
 def test_every_switch_reaches_the_field_it_was_given(
     autotrading: AutotradingResource, transport: FakeTransport
 ) -> None:
-    """The five guard rails and `reinvest` are booleans: the values of the frame above cannot tell two of them apart
+    """The five guard rails are booleans: the values of the frame above cannot tell two of them apart
     when they are equal, so the same call is made once more with every switch the other way round."""
     transport.will_answer(201, json.dumps({"uuid": "strategy-1"}))
     autotrading.create(
@@ -279,7 +275,6 @@ def test_every_switch_reaches_the_field_it_was_given(
         "250.00",
         StrategyRisk.DYNAMIC,
         StrategyFrequency.AUTO,
-        reinvest=True,
         stopLoss=False,
         takeProfit=True,
         trailingStop=False,
@@ -288,7 +283,6 @@ def test_every_switch_reaches_the_field_it_was_given(
     )
     switches = {key: value for key, value in body_of(transport).items() if isinstance(value, bool)}
     assert switches == {
-        "reinvest": True,
         "stopLoss": False,
         "takeProfit": True,
         "trailingStop": False,
@@ -392,8 +386,8 @@ def test_an_enumerated_value_outside_its_list_is_refused_before_any_request(
     for call, message in cases:
         with pytest.raises(ValueError, match=message):
             call()
-    with pytest.raises(TypeError, match="reinvest must be a boolean"):
-        autotrading.create("N", "1", StrategyRisk.DCA, StrategyFrequency.DAILY, reinvest="yes")  # type: ignore[arg-type]
+    with pytest.raises(TypeError, match="stopLoss must be a boolean"):
+        autotrading.create("N", "1", StrategyRisk.DCA, StrategyFrequency.DAILY, stopLoss="yes")  # type: ignore[arg-type]
     with pytest.raises(TypeError, match="name must be a string"):
         autotrading.create(42, "1", StrategyRisk.DCA, StrategyFrequency.DAILY)  # type: ignore[arg-type]
     assert transport.requests == []
@@ -469,7 +463,6 @@ def test_get_maps_every_field_of_the_strategy(autotrading: AutotradingResource, 
     assert strategy.allocation == StrategyAllocation.AUTO
     # the API sends an empty list while the bot spreads the capital itself
     assert strategy.allocations == {}
-    assert strategy.reinvest is True
     assert (strategy.risk, strategy.frequency) == (StrategyRisk.DYNAMIC, StrategyFrequency.AUTO)
     assert (strategy.endDate, strategy.closedAt, strategy.nextRunAt) == (None, None, 1701103600)
     assert strategy.closing == StrategyClosing.SELL_ALL
@@ -522,7 +515,6 @@ def test_update_puts_the_frame_on_the_strategy_of_the_path(
         installment=FRAME["installment"],
         endDate=FRAME["endDate"],
         allocation=FRAME["allocation"],
-        reinvest=FRAME["reinvest"],
         closing=FRAME["closing"],
         notifyMode=FRAME["notifyMode"],
         stopLoss=FRAME["stopLoss"],

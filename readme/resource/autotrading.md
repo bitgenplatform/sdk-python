@@ -4,7 +4,7 @@ Automated trading is a module your organization installs to invest **for its own
 
 The bot assigned to the module holds the funds: its EUR account pays for the purchases, and its custody wallets receive the assets whenever a strategy delivers them rather than holding them on the exchange. `client.autotrading` creates strategies, reads and reconfigures them, pauses, resumes or closes them, and reads the curve, the journal and the portfolio.
 
-A strategy runs in one of two regimes, decided by `risk`: the four real-time profiles (`PRUDENT`, `BALANCED`, `DYNAMIC`, `OFFENSIVE`) buy and sell over and over and leave the assets on the exchange of the platform; `DCA` buys one instalment at every due date, holds, and has its assets delivered to the custody wallets of the bot. Whatever the regime, `capital` is a ceiling the strategy never goes past.
+A strategy runs in one of two regimes, decided by `risk`: the four real-time profiles (`PRUDENT`, `BALANCED`, `DYNAMIC`, `OFFENSIVE`) buy and sell over and over and leave the assets on the exchange of the platform; `DCA` buys one instalment at every due date, holds, and has its assets delivered to the custody wallets of the bot. Whatever the regime, `capital` is a ceiling the strategy never goes past, gains included: what a sale brings stays on the EUR account of the bot, and raising `capital` is what puts it to work.
 
 **The module must be ready before a strategy can be created**: installed in your organization, enabled, and served by a bot ([Bots](bot.md)) whose EUR account is funded ([Bank accounts](bank.md)). `create` and `update` answer `412` while it is not; the reads and `pause` / `resume` / `close` answer whatever the state of the module, so a strategy can always be read and closed.
 
@@ -41,7 +41,7 @@ Models of this resource, under `bitgen.models`: `Strategy`, `StrategyGuards`, `S
 ## Create
 
 ```
-client.autotrading.create(name: str, capital: str | int | float | Decimal, risk: str, frequency: str, *, assets: StrategyAssets | None = None, installment: str | int | float | Decimal | None = None, endDate: str | None = None, allocation: str | None = None, reinvest: bool | None = None, closing: str | None = None, notifyMode: str | None = None, stopLoss: bool | None = None, stopLossPercent: str | int | float | Decimal | None = None, takeProfit: bool | None = None, takeProfitPercent: str | int | float | Decimal | None = None, trailingStop: bool | None = None, trailingStopPercent: str | int | float | Decimal | None = None, orderLimits: bool | None = None, maxOrderPercent: str | int | float | Decimal | None = None, minOrderAmount: str | int | float | Decimal | None = None, autoPause: bool | None = None, autoPauseLoss: str | int | float | Decimal | None = None, autoPauseStreak: str | int | float | Decimal | None = None) -> Created
+client.autotrading.create(name: str, capital: str | int | float | Decimal, risk: str, frequency: str, *, assets: StrategyAssets | None = None, installment: str | int | float | Decimal | None = None, endDate: str | None = None, allocation: str | None = None, closing: str | None = None, notifyMode: str | None = None, stopLoss: bool | None = None, stopLossPercent: str | int | float | Decimal | None = None, takeProfit: bool | None = None, takeProfitPercent: str | int | float | Decimal | None = None, trailingStop: bool | None = None, trailingStopPercent: str | int | float | Decimal | None = None, orderLimits: bool | None = None, maxOrderPercent: str | int | float | Decimal | None = None, minOrderAmount: str | int | float | Decimal | None = None, autoPause: bool | None = None, autoPauseLoss: str | int | float | Decimal | None = None, autoPauseStreak: str | int | float | Decimal | None = None) -> Created
 ```
 
 Creates a `RUNNING` strategy, due for its first pass straight away. `name`, `capital`, `risk` and `frequency` are required — and `installment` for a `DCA`. Everything else has a platform default.
@@ -60,7 +60,6 @@ In the table below, *amount* stands for `str | int | float | Decimal | None` ([A
 | `installment` | `str \| int \| float \| Decimal \| None` | Amount of one due date, in EUR — required for a `DCA`, ignored for the other profiles |
 | `endDate` | `str \| None` | Last day of the strategy, `YYYY-MM-DD` — read for a `DCA` only |
 | `allocation` | `str \| None` | Only `StrategyAllocation.AUTO` is accepted: the bot alone spreads the capital over the universe |
-| `reinvest` | `bool \| None` | `True` by default: the gains go back to work |
 | `closing` | `str \| None` | A `StrategyClosing` value — `SELL_ALL` by default |
 | `notifyMode` | `str \| None` | A `StrategyNotifyMode` value — `THRESHOLDS` by default |
 | `stopLoss`, `stopLossPercent` | `bool \| None`, amount | Sells a position that falls that percentage under its cost |
@@ -78,7 +77,6 @@ created = client.autotrading.create(
     StrategyRisk.DYNAMIC,
     StrategyFrequency.AUTO,
     assets=["BTC", "ETH"],
-    reinvest=True,
     closing=StrategyClosing.SELL_ALL,
     notifyMode=StrategyNotifyMode.THRESHOLDS,
     stopLoss=True,
@@ -165,7 +163,6 @@ Returns a `Strategy`:
 | `installment` | Amount of one due date, in EUR — `None` outside `DCA` |
 | `allocation` | `StrategyAllocation.AUTO` or `MANUAL` |
 | `allocations` | The weights of the universe, by ISO code — `{}` while the bot spreads the capital itself |
-| `reinvest` | Whether the gains go back to work |
 | `risk`, `frequency` | A `StrategyRisk` and a `StrategyFrequency` value |
 | `endDate` | Last day of the strategy, epoch seconds — `None` when it has none |
 | `closing` | `StrategyClosing.SELL_ALL` or `KEEP` |
@@ -186,7 +183,7 @@ An unknown uuid, or a strategy of another organization, both answer `404 unknown
 ## Update
 
 ```
-client.autotrading.update(strategy: str | Strategy | Created, name: str, capital: str | int | float | Decimal, risk: str, frequency: str, *, assets: StrategyAssets | None = None, installment: str | int | float | Decimal | None = None, endDate: str | None = None, allocation: str | None = None, reinvest: bool | None = None, closing: str | None = None, notifyMode: str | None = None, stopLoss: bool | None = None, stopLossPercent: str | int | float | Decimal | None = None, takeProfit: bool | None = None, takeProfitPercent: str | int | float | Decimal | None = None, trailingStop: bool | None = None, trailingStopPercent: str | int | float | Decimal | None = None, orderLimits: bool | None = None, maxOrderPercent: str | int | float | Decimal | None = None, minOrderAmount: str | int | float | Decimal | None = None, autoPause: bool | None = None, autoPauseLoss: str | int | float | Decimal | None = None, autoPauseStreak: str | int | float | Decimal | None = None) -> None
+client.autotrading.update(strategy: str | Strategy | Created, name: str, capital: str | int | float | Decimal, risk: str, frequency: str, *, assets: StrategyAssets | None = None, installment: str | int | float | Decimal | None = None, endDate: str | None = None, allocation: str | None = None, closing: str | None = None, notifyMode: str | None = None, stopLoss: bool | None = None, stopLossPercent: str | int | float | Decimal | None = None, takeProfit: bool | None = None, takeProfitPercent: str | int | float | Decimal | None = None, trailingStop: bool | None = None, trailingStopPercent: str | int | float | Decimal | None = None, orderLimits: bool | None = None, maxOrderPercent: str | int | float | Decimal | None = None, minOrderAmount: str | int | float | Decimal | None = None, autoPause: bool | None = None, autoPauseLoss: str | int | float | Decimal | None = None, autoPauseStreak: str | int | float | Decimal | None = None) -> None
 ```
 
 **Replaces the frame**, field for field, exactly as `create` reads it: a call without `assets` puts the strategy back on the whole catalogue, one without `stopLoss` switches the stop loss off. Send the whole frame every time — `installment` and `endDate` are the two fields that only a `DCA` reads.
@@ -201,7 +198,6 @@ client.autotrading.update(
     StrategyRisk.DYNAMIC,
     StrategyFrequency.AUTO,
     assets=["BTC", "ETH"],
-    reinvest=True,
     stopLoss=True,
     stopLossPercent="8",
     takeProfit=True,
@@ -377,7 +373,6 @@ In addition to the [common errors](../errors.md#common-errors):
 | `422` | `invalid_frequency` | `frequency` is unknown, or `AUTO` on a `DCA` |
 | `422` | `invalid_end_date` | `endDate` is not a day in the future |
 | `422` | `invalid_allocation` | `allocation` is not `AUTO` |
-| `422` | `invalid_reinvest` | `reinvest` is not a boolean value |
 | `422` | `invalid_closing` | `closing` is not `SELL_ALL` or `KEEP` |
 | `422` | `invalid_notify_mode` | `notifyMode` is not one of the four modes |
 | `422` | `invalid_include_closed` | `includeClosed` is not a boolean value |

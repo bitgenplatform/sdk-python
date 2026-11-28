@@ -1,3 +1,8 @@
+## [1.1.2] - 2026-11-28
+
+### Removed
+- `client.autotrading` — the `reinvest` keyword is gone, from `create()` and `update()` as from the `Strategy` model: a strategy engages at most its `capital`, and what a sale brings stays on the EUR account of the bot. To put a gain to work, raise `capital` or create another strategy
+
 ## [1.1.1] - 2026-11-28
 
 ### Changed
