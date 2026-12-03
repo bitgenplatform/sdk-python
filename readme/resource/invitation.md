@@ -4,6 +4,13 @@ An invitation is opened when an organization attaches an account that **already 
 
 These methods take the **link**, not the invitation: the `collaboration` of an organization of `client.account.get()`, or a link in `CollaborationState.WAIT` of `client.collaborator.list()`.
 
+Two emails, two cases — which one to send again depends on how the person reached your organization:
+
+| The person | What they received | To send it again |
+|---|---|---|
+| Already had an account, and your organization attached it | An **invitation**, to accept or decline | [`resend(collaboration)`](#resend), with the link |
+| Was created by your organization, and never activated | An **activation** email | [`resendActivation(user)`](#resendactivation), with the customer |
+
 Examples use `client`, a `BitgenClient` configured with a login and a password ([Configuration](../configuration.md#session)).
 
 ## Methods

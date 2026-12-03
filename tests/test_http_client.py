@@ -325,12 +325,26 @@ def test_redacting_stays_linear(http: HttpClient, transport: FakeTransport) -> N
     assert time.monotonic() - started < 10
 
 
-def test_a_body_nested_too_deep_is_a_bitgen_error(http: HttpClient, transport: FakeTransport) -> None:
+def test_a_body_too_deep_to_read_is_a_bitgen_error(
+    http: HttpClient, transport: FakeTransport, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # how deep Python reads depends on its version and on the stack of the machine: the limit is forced here
+    def too_deep(*_args: object, **_kwargs: object) -> object:
+        raise RecursionError
+
+    monkeypatch.setattr(json, "loads", too_deep)
     for status in (400, 200):
-        transport.will_answer(status, "[" * 100000 + "]" * 100000)
+        transport.will_answer(status, "[[]]")
         with pytest.raises(BitgenError) as caught:
             http.get("/x")
         assert caught.value.status == status
+
+
+def test_an_error_nested_very_deep_is_a_bitgen_error(http: HttpClient, transport: FakeTransport) -> None:
+    transport.will_answer(400, "[" * 100000 + "]" * 100000)
+    with pytest.raises(BitgenError) as caught:
+        http.get("/x")
+    assert caught.value.status == 400
 
 
 def test_a_byte_order_mark_is_dropped_from_a_raw_body(http: HttpClient, transport: FakeTransport) -> None:

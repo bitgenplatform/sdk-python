@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 716" role="img" aria-labelledby="title">
+  <title id="title">Signing in with the SDK: the session opened, the second factor, the token carried, the session renewed and closed</title>
+  <defs>
+    <marker id="m475569" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,0.5 L7,4 L0,7.5 z" fill="#475569"/></marker>
+    <marker id="m0d9488" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,0.5 L7,4 L0,7.5 z" fill="#0d9488"/></marker>
+    <pattern id="grid" width="16" height="16" patternUnits="userSpaceOnUse"><circle cx="8" cy="8" r="1" fill="#e2e8f0"/></pattern>
+    <filter id="shadow" x="-10%" y="-20%" width="120%" height="160%"><feDropShadow dx="0" dy="1" stdDeviation="2" flood-color="#0f172a" flood-opacity="0.10"/></filter>
+  </defs>
+  <rect width="1000" height="716" fill="#ffffff"/>
+  <rect width="1000" height="716" fill="url(#grid)"/>
+  <line x1="110" y1="48" x2="110" y2="614" stroke="#e2e8f0" stroke-width="2"/>
+  <rect x="108" y="21" width="4" height="18" rx="2" fill="#0d9488"/>
+  <text x="120.0" y="34.5" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="600" fill="#0f172a" text-anchor="start">Your code</text>
+  <line x1="500" y1="48" x2="500" y2="614" stroke="#e2e8f0" stroke-width="2"/>
+  <rect x="498" y="21" width="4" height="18" rx="2" fill="#475569"/>
+  <text x="510.0" y="34.5" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="600" fill="#0f172a" text-anchor="start">The SDK</text>
+  <line x1="890" y1="48" x2="890" y2="614" stroke="#e2e8f0" stroke-width="2"/>
+  <rect x="888" y="21" width="4" height="18" rx="2" fill="#7c3aed"/>
+  <text x="900.0" y="34.5" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="600" fill="#0f172a" text-anchor="start">BITGEN API</text>
+  <rect x="107" y="75" width="6" height="74" rx="3" fill="#0d9488"/>
+  <rect x="497" y="75" width="6" height="74" rx="3" fill="#475569"/>
+  <path d="M114,112 H495" fill="none" stroke="#0d9488" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m0d9488)"/>
+  <rect x="145" y="75" width="320" height="74" rx="10" fill="#ffffff" stroke="#e2e8f0" filter="url(#shadow)"/>
+  <text x="161.0" y="99.0" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="12" font-weight="600" fill="#0f172a" text-anchor="start">The first call, or <tspan font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="0.92em" font-weight="600">login()</tspan></text>
+  <text x="161.0" y="119.0" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#475569" text-anchor="start">with the login and the password</text>
+  <text x="161.0" y="136.0" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#475569" text-anchor="start">of the configuration</text>
+  <rect x="497" y="161" width="6" height="74" rx="3" fill="#475569"/>
+  <rect x="887" y="161" width="6" height="74" rx="3" fill="#7c3aed"/>
+  <path d="M504,198 H885" fill="none" stroke="#475569" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m475569)"/>
+  <rect x="535" y="161" width="320" height="74" rx="10" fill="#ffffff" stroke="#e2e8f0" filter="url(#shadow)"/>
+  <text x="551.0" y="185.0" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="12" font-weight="600" fill="#0f172a" text-anchor="start">Signs in</text>
+  <text x="551.0" y="205.0" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#475569" text-anchor="start">a session of an hour,</text>
+  <text x="551.0" y="222.0" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#475569" text-anchor="start">a week with <tspan font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="0.92em" font-weight="600">remember</tspan></text>
+  <rect x="107" y="244" width="6" height="92" rx="3" fill="#0d9488"/>
+  <rect x="497" y="244" width="6" height="92" rx="3" fill="#475569"/>
+  <path d="M114,290 H495" fill="none" stroke="#0d9488" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="4 4" marker-end="url(#m0d9488)"/>
+  <rect x="145" y="244" width="320" height="92" rx="10" fill="#ffffff" stroke="#e2e8f0" filter="url(#shadow)"/>
+  <text x="161.0" y="268.0" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="12" font-weight="600" fill="#0f172a" text-anchor="start">With a second factor: <tspan font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="0.92em" font-weight="600">tfa(code)</tspan></text>
+  <text x="161.0" y="288.0" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#475569" text-anchor="start"><tspan font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="0.92em" font-weight="600">login()</tspan> answered <tspan font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="0.92em" font-weight="600">isTfaRequired</tspan></text>
+  <text x="161.0" y="305.0" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#475569" text-anchor="start">the six digits of the authenticator</text>
+  <text x="161.0" y="322.0" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#475569" text-anchor="start">complete the sign-in</text>
+  <rect x="497" y="347" width="6" height="74" rx="3" fill="#475569"/>
+  <rect x="887" y="347" width="6" height="74" rx="3" fill="#7c3aed"/>
+  <path d="M504,384 H885" fill="none" stroke="#475569" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m475569)"/>
+  <rect x="535" y="347" width="320" height="74" rx="10" fill="#ffffff" stroke="#e2e8f0" filter="url(#shadow)"/>
+  <text x="551.0" y="371.0" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="12" font-weight="600" fill="#0f172a" text-anchor="start">Every call</text>
+  <text x="551.0" y="391.0" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#475569" text-anchor="start">the token of the session</text>
+  <text x="551.0" y="408.0" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#475569" text-anchor="start">carried on every request</text>
+  <rect x="497" y="430" width="6" height="104" rx="3" fill="#475569"/>
+  <rect x="330" y="436" width="340" height="92" rx="10" fill="#ffffff" stroke="#e2e8f0" filter="url(#shadow)"/>
+  <text x="346.0" y="460.0" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="12" font-weight="600" fill="#0f172a" text-anchor="start">The session is over</text>
+  <text x="346.0" y="480.0" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#475569" text-anchor="start">the SDK signs in again before the call;</text>
+  <text x="346.0" y="497.0" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#475569" text-anchor="start">a call answered <tspan font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="0.92em" font-weight="600">401</tspan> is sent once more,</text>
+  <text x="346.0" y="514.0" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#475569" text-anchor="start">with a session opened again</text>
+  <rect x="107" y="550" width="6" height="60" rx="3" fill="#0d9488"/>
+  <rect x="497" y="550" width="6" height="60" rx="3" fill="#475569"/>
+  <path d="M114,580 H495" fill="none" stroke="#0d9488" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m0d9488)"/>
+  <rect x="145" y="550" width="320" height="60" rx="10" fill="#ffffff" stroke="#e2e8f0" filter="url(#shadow)"/>
+  <text x="161.0" y="574.0" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="12" font-weight="600" fill="#0f172a" text-anchor="start"><tspan font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="0.92em" font-weight="600">logout()</tspan></text>
+  <text x="161.0" y="594.0" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#475569" text-anchor="start">closes the session</text>
+  <rect x="497" y="550" width="6" height="60" rx="3" fill="#475569"/>
+  <rect x="887" y="550" width="6" height="60" rx="3" fill="#7c3aed"/>
+  <path d="M504,580 H885" fill="none" stroke="#475569" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m475569)"/>
+  <rect x="535" y="550" width="320" height="60" rx="10" fill="#ffffff" stroke="#e2e8f0" filter="url(#shadow)"/>
+  <text x="551.0" y="574.0" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="12" font-weight="600" fill="#0f172a" text-anchor="start">Signs out</text>
+  <text x="551.0" y="594.0" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#475569" text-anchor="start">the token is forgotten</text>
+  <rect x="230" y="634" width="540" height="64" rx="10" fill="#ffffff" stroke="#e2e8f0" filter="url(#shadow)"/>
+  <path d="M240,646 V686" stroke="#dc2626" stroke-width="3" stroke-linecap="round"/>
+  <text x="254.0" y="658.0" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="12" font-weight="600" fill="#0f172a" text-anchor="start">A token given in the configuration</text>
+  <text x="254.0" y="678.0" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#475569" text-anchor="start">carried as it is and never renewed: a <tspan font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="0.92em" font-weight="600">401</tspan> surfaces as it is</text>
+</svg>

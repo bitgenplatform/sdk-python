@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 530" role="img" aria-labelledby="title">
+  <title id="title">The states of an identity file: the questionnaire, the documents, the review by your compliance, the provider, the expiry and the renewal</title>
+  <defs>
+    <marker id="m94a3b8" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,0.5 L7,4 L0,7.5 z" fill="#94a3b8"/></marker>
+    <pattern id="grid" width="16" height="16" patternUnits="userSpaceOnUse"><circle cx="8" cy="8" r="1" fill="#e2e8f0"/></pattern>
+    <filter id="shadow" x="-10%" y="-20%" width="120%" height="160%"><feDropShadow dx="0" dy="1" stdDeviation="2" flood-color="#0f172a" flood-opacity="0.10"/></filter>
+  </defs>
+  <rect width="1000" height="530" fill="#ffffff"/>
+  <rect width="1000" height="530" fill="url(#grid)"/>
+  <text x="500.0" y="34.5" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="14" font-weight="600" fill="#0f172a" text-anchor="middle">The states of an identity file</text>
+  <path d="M900,134 V70 Q900,60 890,60 H310 Q300,60 300,70 V133" fill="none" stroke="#94a3b8" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m94a3b8)"/>
+  <path d="M730,134 V60" fill="none" stroke="#94a3b8" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="504" y="48" width="192" height="24" rx="12.0" fill="#f1f5f9"/>
+  <text x="600.0" y="64.1" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="500" fill="#475569" text-anchor="middle">renew — the file is emptied</text>
+  <path d="M670,134 V108 Q670,98 660,98 H510 Q500,98 500,108 V133" fill="none" stroke="#94a3b8" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m94a3b8)"/>
+  <rect x="508" y="86" width="154" height="24" rx="12.0" fill="#f1f5f9"/>
+  <text x="585.0" y="102.1" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="500" fill="#475569" text-anchor="middle">a document sent again</text>
+  <path d="M131,150 H243" fill="none" stroke="#94a3b8" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m94a3b8)"/>
+  <rect x="136" y="116" width="104" height="24" rx="12.0" fill="#f1f5f9"/>
+  <text x="187.8" y="132.1" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="500" fill="#475569" text-anchor="middle">questionnaire</text>
+  <path d="M356,150 H458" fill="none" stroke="#94a3b8" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m94a3b8)"/>
+  <rect x="349" y="116" width="116" height="24" rx="12.0" fill="#f1f5f9"/>
+  <text x="407.2" y="132.1" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="500" fill="#475569" text-anchor="middle">every step sent</text>
+  <path d="M541,150 H651" fill="none" stroke="#94a3b8" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m94a3b8)"/>
+  <rect x="548" y="116" width="98" height="24" rx="12.0" fill="#f1f5f9"/>
+  <text x="596.4" y="132.1" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="500" fill="#475569" text-anchor="middle">validate all</text>
+  <path d="M748,150 H858" fill="none" stroke="#94a3b8" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m94a3b8)"/>
+  <rect x="758" y="116" width="91" height="24" rx="12.0" fill="#f1f5f9"/>
+  <text x="803.6" y="132.1" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="500" fill="#475569" text-anchor="middle">expiry date</text>
+  <rect x="51" y="135" width="78" height="30" rx="15.0" fill="#eef2ff"/>
+  <text x="90.0" y="154.3" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12" font-weight="600" fill="#4338ca" text-anchor="middle">CREATED</text>
+  <rect x="246" y="135" width="107" height="30" rx="15.0" fill="#eef2ff"/>
+  <text x="300.0" y="154.3" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12" font-weight="600" fill="#4338ca" text-anchor="middle">IN_PROGRESS</text>
+  <rect x="461" y="135" width="78" height="30" rx="15.0" fill="#eef2ff"/>
+  <text x="500.0" y="154.3" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12" font-weight="600" fill="#4338ca" text-anchor="middle">PENDING</text>
+  <rect x="654" y="135" width="93" height="30" rx="15.0" fill="#dcfce7"/>
+  <text x="700.0" y="154.3" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12" font-weight="600" fill="#15803d" text-anchor="middle">VALIDATED</text>
+  <rect x="861" y="135" width="78" height="30" rx="15.0" fill="#f1f5f9"/>
+  <text x="900.0" y="154.3" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12" font-weight="600" fill="#475569" text-anchor="middle">EXPIRED</text>
+  <text x="700.0" y="184.0" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11" font-weight="400" fill="#475569" text-anchor="middle">12 months · 6 for a politically exposed person or a relative</text>
+  <path d="M90,166 V250 Q90,260 100,260 H269" fill="none" stroke="#94a3b8" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m94a3b8)"/>
+  <rect x="108" y="226" width="154" height="24" rx="12.0" fill="#f1f5f9"/>
+  <text x="185.0" y="242.1" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="500" fill="#475569" text-anchor="middle">the provider hosts it</text>
+  <rect x="272" y="245" width="57" height="30" rx="15.0" fill="#eef2ff"/>
+  <text x="300.0" y="264.3" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12" font-weight="600" fill="#4338ca" text-anchor="middle">WAIT</text>
+  <path d="M300,276 V296" fill="none" stroke="#cbd5e1" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="4 4"/>
+  <rect x="160" y="297" width="320" height="96" rx="10" fill="#ffffff" stroke="#e2e8f0" filter="url(#shadow)"/>
+  <text x="176.0" y="321.0" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="12" font-weight="600" fill="#0f172a" text-anchor="start">The provider decides</text>
+  <text x="176.0" y="341.0" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#475569" text-anchor="start">approved: <tspan font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="0.92em" font-weight="600" fill="#15803d">VALIDATED</tspan></text>
+  <text x="176.0" y="358.0" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#475569" text-anchor="start">declined, or session expired: <tspan font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="0.92em" font-weight="600" fill="#b91c1c">REJECTED</tspan></text>
+  <text x="176.0" y="375.0" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#475569" text-anchor="start">to be reviewed: <tspan font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="0.92em" font-weight="600" fill="#4338ca">PENDING</tspan>, for your compliance</text>
+  <path d="M500,166 V250 Q500,260 510,260 H654" fill="none" stroke="#94a3b8" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m94a3b8)"/>
+  <rect x="550" y="248" width="60" height="24" rx="12.0" fill="#f1f5f9"/>
+  <text x="580.0" y="264.1" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="500" fill="#475569" text-anchor="middle">reject</text>
+  <rect x="657" y="245" width="86" height="30" rx="15.0" fill="#fee2e2"/>
+  <text x="700.0" y="264.3" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12" font-weight="600" fill="#b91c1c" text-anchor="middle">REJECTED</text>
+  <text x="700.0" y="294.0" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11" font-weight="400" fill="#475569" text-anchor="middle">the whole file</text>
+  <rect x="40" y="420" width="300" height="86" rx="10" fill="#ffffff" stroke="#e2e8f0" filter="url(#shadow)"/>
+  <path d="M50,432 V494" stroke="#dc2626" stroke-width="3" stroke-linecap="round"/>
+  <text x="64.0" y="444.0" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="12" font-weight="600" fill="#0f172a" text-anchor="start">A step</text>
+  <text x="64.0" y="464.0" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#475569" text-anchor="start">sent: <tspan font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="0.92em" font-weight="600">PENDING</tspan></text>
+  <text x="64.0" y="481.0" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#475569" text-anchor="start">then <tspan font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="0.92em" font-weight="600">validate</tspan>, <tspan font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="0.92em" font-weight="600">reject</tspan> or <tspan font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="0.92em" font-weight="600">request</tspan></text>
+  <text x="64.0" y="498.0" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#475569" text-anchor="start">each decision kept in its <tspan font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="0.92em" font-weight="600">history</tspan></text>
+  <rect x="360" y="420" width="320" height="86" rx="10" fill="#ffffff" stroke="#e2e8f0" filter="url(#shadow)"/>
+  <path d="M370,432 V494" stroke="#dc2626" stroke-width="3" stroke-linecap="round"/>
+  <text x="384.0" y="444.0" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="12" font-weight="600" fill="#0f172a" text-anchor="start">request — a document asked again</text>
+  <text x="384.0" y="464.0" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#475569" text-anchor="start">the step and the file go back to <tspan font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="0.92em" font-weight="600">IN_PROGRESS</tspan></text>
+  <text x="384.0" y="481.0" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#475569" text-anchor="start">from any state, <tspan font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="0.92em" font-weight="600">VALIDATED</tspan> and <tspan font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="0.92em" font-weight="600">REJECTED</tspan> included</text>
+  <rect x="700" y="420" width="260" height="86" rx="10" fill="#ffffff" stroke="#e2e8f0" filter="url(#shadow)"/>
+  <path d="M710,432 V494" stroke="#dc2626" stroke-width="3" stroke-linecap="round"/>
+  <text x="724.0" y="444.0" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="12" font-weight="600" fill="#0f172a" text-anchor="start">The account is closed</text>
+  <text x="724.0" y="464.0" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#475569" text-anchor="start">the file becomes <tspan font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="0.92em" font-weight="600">CLOSED</tspan></text>
+</svg>

@@ -1,3 +1,10 @@
+## [1.2.1] - 2026-12-03
+
+### Changed
+- Documentation: [Identity](readme/resource/identity.md) carries a diagram of the states of an identity file
+- Documentation: [Sign in](readme/resource/auth.md) carries a diagram of the session: sign-in, second factor, renewal, sign-out
+- Documentation: [Invitations](readme/resource/invitation.md) says which email to send again: the invitation or the activation
+
 ## [1.2.0] - 2026-12-03
 
 ### Added

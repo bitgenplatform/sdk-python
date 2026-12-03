@@ -6,6 +6,8 @@ The identity file of a person (KYC) or of a business (KYB) is filled in two step
 
 Examples use `client`, a `BitgenClient` configured with an API key or a session ([Configuration](../configuration.md#credentials)) — reading and reviewing a document need a session.
 
+![The states of an identity file: the questionnaire, the documents, the review by your compliance, the provider, the expiry and the renewal](../media/identity-file.svg)
+
 ## Methods
 
 | Method | What it does | Returns |
