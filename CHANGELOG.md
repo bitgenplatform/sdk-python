@@ -1,3 +1,42 @@
+## [1.2.0] - 2026-12-03
+
+### Added
+- `client.auth`: sign in with a login and a password — `login()`, `tfa()`, `logout()`, `session()`, `use()`
+- `token` in the constructor: carry a session opened elsewhere
+- `client.useScope()`: work in another organization
+- `client.account`: the account of the signed-in person, sign-up, activation and password reset
+- `client.organization`: `list()`, `get()`, `update()`, `close()`, `config()`, `configure()`
+- `client.collaborator`: the people of an organization and their links
+- `client.invitation`: accept, decline or resend an invitation, resend an activation email
+- `client.search`: find customers, collaborators, accounts, hubs and organizations
+- `client.extension`: the extension store and the extensions installed
+- `client.core`: `config()` and `configure()`, the connectors of an organization
+- `client.identity`: KYC and KYB — questionnaire, documents, renewal, review by the compliance
+- `client.dashboard`: the dashboard of an organization or of a customer
+- `client.apikeys`: `create()` and `revoke()`
+- `client.invoice`: list the invoices and download one
+- `client.alert`: list, inspect and act on the compliance alerts
+- `client.customer`: `freeze()`, `unfreeze()`, `address()`, `collaborations()`
+- `client.hub`: the hubs, their members, their organizations and their subscription
+- `client.transaction`: the compliance decisions — `validate()`, `complete()`, `freeze()`, `fail()`, `seize()`, `escalate()`, `request()`
+- `client.custody`: `freeze()`, `unfreeze()`, `resync()`, `dismiss()` a wallet
+- `IdentityStep`: `selected` and `history`
+- Constants: `CollaborationRole`, `CollaborationState`, `InvitationAction`, `OrganizationMode`, `TfaMode`, `ApplicationState`, `ApplicationEnding`, `IdentityDocument`, `IdentityDocumentType`, `IdentityRenewal`, `IncomeSource`, `NetIncome`, `CryptoExperience`, `BusinessActivity`, `DashboardAction`, `ApikeyDuration`, `InvoiceState`, `AlertState`, `AlertSeverity`, `AlertType`, `CustomerNotification`, `HubRole`, `HubState`
+- The models of each resource, listed on its page
+
+### Changed
+- `apiKey` is optional in the constructor: `login` with `password`, or `token`, can stand in its place
+- A `401` while a session is carried is retried once with a new session; a session about to run out is renewed before the call
+- `client.auth.login()` during a live session answers that session; a sign-in that opens none fails with `session_not_opened`
+- A client shared between threads opens one session, not one per thread
+- A call reserved to a signed-in person raises a `ValueError` with an API key, before any request
+- API keys, session tokens and passwords are replaced by `[redacted]` in a `BitgenError`, even JSON-escaped
+- An error body that starts as an API error answers the code of that error
+- `client.apikeys` names a key by its uuid only
+- Documentation: new pages [Sign in](readme/resource/auth.md), [Your account](readme/resource/account.md), [Organizations](readme/resource/organization.md), [Collaborators](readme/resource/collaborator.md), [Invitations](readme/resource/invitation.md), [Search](readme/resource/search.md), [Extensions](readme/resource/extension.md), [Identity](readme/resource/identity.md), [Dashboard](readme/resource/dashboard.md), [Invoices](readme/resource/invoice.md), [Compliance alerts](readme/resource/alert.md), [Hubs](readme/resource/hub.md)
+- Documentation: [API keys](readme/resource/apikeys.md) covers creating and revoking a key, and the rights each method needs
+- Documentation: [Connectors](readme/resource/core.md), [Customers](readme/resource/customer.md), [Transactions](readme/resource/transaction.md) and [Custody wallets](readme/resource/custody.md) cover their new methods
+
 ## [1.1.2] - 2026-11-28
 
 ### Removed

@@ -8,6 +8,7 @@ from typing import Any
 import pytest
 
 from bitgen import Asset, BitgenError, UnexpectedAnswerError
+from bitgen._http.auth import SessionCredentials
 from bitgen._http.client import HttpClient
 from bitgen.models import AssetRef, Created, TravelRulePerson, TravelRulePlatform, Wallet, WalletState, WalletType
 from bitgen.resources.custody import CustodyResource
@@ -32,6 +33,9 @@ WALLET: dict[str, Any] = {
     "asset": {"uuid": "asset-eth", "iso": "ETH", "label": "Ethereum"},
     "somethingNew": True,
 }
+
+
+_SESSION_TAIL = r"needs a session: give a login and a password, or a token, in the configuration$"
 
 
 @pytest.fixture
@@ -229,3 +233,53 @@ def test_travel_rules_are_frozen_and_compare_by_value() -> None:
     assert TravelRulePlatform("Kraken").to_dict() == {"platform": "Kraken"}
     with pytest.raises(AttributeError):
         person.firstname = "x"  # type: ignore[misc]
+
+
+@pytest.fixture
+def compliance(transport: FakeTransport) -> CustodyResource:
+    credentials: Any = SessionCredentials(None, None, False, "session-access-token")
+    return CustodyResource(HttpClient(transport, "org-uuid", credentials, "https://api.test", 1.0, "ua"))
+
+
+@pytest.mark.parametrize("action", ["freeze", "unfreeze", "resync", "dismiss"])
+def test_the_wallet_actions_patch_the_wallet_with_a_session(
+    compliance: CustodyResource, custody: CustodyResource, transport: FakeTransport, action: str
+) -> None:
+    transport.will_answer(200, "[]")
+    getattr(compliance, action)("c-1", "ETH")
+    assert transport.last().method == "PATCH"
+    assert transport.last().url == "https://api.test/custody/c-1/ETH"
+    assert json.loads(transport.last().body or b"") == {"action": action}
+    assert transport.last().headers["Authorization"] == "Bearer session-access-token"
+    transport.will_answer(200, "[]")
+    getattr(compliance, action)(Created("c-1"), AssetRef("asset-eth", "ETH", "Ethereum"))
+    assert transport.last().url == "https://api.test/custody/c-1/asset-eth"
+    sent = len(transport.requests)
+    with pytest.raises(
+        ValueError,
+        match=rf"^client\.custody\.{action}\(\) " + _SESSION_TAIL,
+    ):
+        getattr(custody, action)("c-1", "ETH")
+    assert len(transport.requests) == sent
+
+
+@pytest.mark.parametrize(
+    ("status", "code"),
+    [
+        (400, "invalid_custody_action"),
+        (403, "not_compliance"),
+        (403, "org_forbidden"),
+        (404, "unknown_wallet"),
+        (415, "custody_treasury_adjust_unsupported"),
+        (422, "custody_wallet_inflight"),
+        (422, "custody_resync_below_zero"),
+        (423, "custody_lock_unavailable"),
+    ],
+)
+def test_the_wallet_action_errors_become_bitgen_errors(
+    compliance: CustodyResource, transport: FakeTransport, status: int, code: str
+) -> None:
+    transport.will_answer(status, json.dumps({"error": True, "message": code, "code": status}))
+    with pytest.raises(BitgenError) as caught:
+        compliance.resync("c-1", "ETH")
+    assert (caught.value.status, caught.value.code) == (status, code)

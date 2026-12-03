@@ -70,5 +70,5 @@ ignore = ["PLR2004", "PLR0913", "PLR0917"]
 
 [tool.ruff.lint.per-file-ignores]
 # tests: assert is the point, subprocess runs the doc examples and openssl with our own arguments, pickle our own
-# errors, the webhook secrets are fixtures
-"tests/**" = ["T20", "S101", "S603", "S301", "S105"]
+# errors, the webhook secrets and the credentials of a sign-in are fixtures
+"tests/**" = ["T20", "S101", "S603", "S301", "S105", "S106"]

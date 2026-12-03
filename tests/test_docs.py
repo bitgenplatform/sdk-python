@@ -30,7 +30,7 @@ _HEADING = re.compile(r"^#{1,6} (.+)$", re.MULTILINE)
 _ROUTE = re.compile(r"\b(GET|POST|PUT|PATCH|DELETE)\s+/[^\s`\"']*")
 # a bare API path between backticks or quotes (prose, tables, code blocks alike)
 _API_PATH = re.compile(
-    r"[`\"']/(?:customer|account|bank|custody|trading|transaction|staking|applications|webhooks?|organization/|asset|ticker|bot|extension)(?:[/?{][^`\"']*)?[`\"']"
+    r"[`\"']/(?:customer|account|bank|custody|trading|transaction|staking|applications|webhooks?|organization/|asset|ticker|bot|extension|identity)(?:[/?{][^`\"']*)?[`\"']"
 )
 # the `path` of an ApikeyLog is a value the API returns ("GET /custody/…"), shown as such in apikeys.md
 _ALLOWED = {"readme/resource/apikeys.md": ["GET /custody/…"]}
@@ -44,13 +44,34 @@ def server() -> Iterator[Server]:
     server.close()
 
 
-def prelude(port: int) -> str:
+def prelude(port: int, doc: Path) -> str:
     """What every example can take for granted: `client` pointed at the documentation server (an example that builds
-    its own client simply reassigns it) and `customer`, the `Created` of a customer."""
+    its own client simply reassigns it) and `customer`, the `Created` of a customer. The page on signing in documents
+    `client.auth`, which needs a session: its examples get a client that signs in."""
+    session = {
+        "readme/resource/auth.md",
+        "readme/resource/account.md",
+        "readme/resource/organization.md",
+        "readme/resource/collaborator.md",
+        "readme/resource/invitation.md",
+        "readme/resource/search.md",
+        "readme/resource/core.md",
+        "readme/resource/extension.md",
+        "readme/resource/identity.md",
+        "readme/resource/apikeys.md",
+        "readme/resource/alert.md",
+        "readme/resource/customer.md",
+        "readme/resource/hub.md",
+        "readme/resource/transaction.md",
+        "readme/resource/custody.md",
+    }
+    credentials = (
+        'login="user@example.com", password="THEIR_PASSWORD"' if page(doc) in session else 'apiKey="YOUR_API_KEY"'
+    )
     return (
         "from bitgen import BitgenClient\n"
         "from bitgen.models import Created\n"
-        'client = BitgenClient(scope="YOUR_ORGANIZATION_SCOPE", apiKey="YOUR_API_KEY", '
+        f'client = BitgenClient(scope="YOUR_ORGANIZATION_SCOPE", {credentials}, '
         f'host="127.0.0.1", port={port}, isSsl=False)\n'
         'customer = Created("CUSTOMER_UUID")\n'
     )
@@ -85,6 +106,10 @@ def anchors(file: Path) -> list[str]:
 
 
 def test_every_python_example_runs(server: Server, tmp_path: Path) -> None:
+    # the examples run in this directory: the scans an identity example sends are there
+    (tmp_path / "recto.png").write_bytes(b"\x89PNG\r\n\x1a\n")
+    (tmp_path / "verso.png").write_bytes(b"\x89PNG\r\n\x1a\n")
+    (tmp_path / "proof-of-address.pdf").write_bytes(b"%PDF-1.4\n")
     count = 0
     env = {**os.environ, "PYTHONWARNINGS": "default"}
     for doc in docs():
@@ -95,9 +120,15 @@ def test_every_python_example_runs(server: Server, tmp_path: Path) -> None:
             n += 1
             count += 1
             file = tmp_path / f"{page(doc).replace('/', '_').replace('.', '_')}_{n}.py"
-            file.write_text(prelude(server.port) + body, encoding="utf-8")
+            file.write_text(prelude(server.port, doc) + body, encoding="utf-8")
             result = subprocess.run(
-                [sys.executable, str(file)], capture_output=True, text=True, env=env, timeout=60, check=False
+                [sys.executable, str(file)],
+                capture_output=True,
+                text=True,
+                env=env,
+                timeout=60,
+                check=False,
+                cwd=tmp_path,
             )
             assert result.returncode == 0, f"{page(doc)}, example {n} failed:\n{result.stdout}{result.stderr}"
             assert result.stderr == "", f"{page(doc)}, example {n} wrote on stderr:\n{result.stderr}"

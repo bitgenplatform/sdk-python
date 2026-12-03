@@ -46,6 +46,20 @@ def test_every_resource_hangs_off_the_client_in_the_order_of_the_readme() -> Non
     ), "the attribute annotations of BitgenClient follow the same order"
 
 
+def test_use_scope_moves_the_calls_and_refuses_an_empty_scope() -> None:
+    client = BitgenClient(scope="org-uuid", apiKey="k")
+    client.useScope("other-org")
+    # the transport is internal, the scope it carries is the point
+    assert client._http.scope == "other-org"
+
+    with pytest.raises(ValueError, match=r"^scope must be a non-empty string$"):
+        client.useScope("")
+    with pytest.raises(ValueError, match=r"^scope contains invalid characters"):
+        client.useScope("org\n")
+    with pytest.raises(TypeError, match=r"^scope must be a non-empty string$"):
+        client.useScope(None)  # type: ignore[arg-type]
+
+
 @pytest.mark.parametrize(
     ("config", "error", "message"),
     [

@@ -8,13 +8,13 @@ Create the client once, then run a first journey: create a customer, read their 
 from bitgen import BitgenClient, Env
 
 client = BitgenClient(
-    scope="YOUR_ORGANIZATION_SCOPE",  # uuid of the organization that owns the key
+    scope="YOUR_ORGANIZATION_SCOPE",  # uuid of the organization
     apiKey="YOUR_API_KEY",
     env=Env.SANDBOX,  # Env.PRODUCTION by default
 )
 ```
 
-One instance per API key, reused for every call — it can be shared between threads. `scope`, `apiKey`, environments and the other options are detailed in [Configuration](configuration.md).
+One instance per set of credentials — an API key, or the login and password of a user ([Sign in](resource/auth.md)) — reused for every call, and it can be shared between threads. `scope`, `apiKey`, environments and the other options are detailed in [Configuration](configuration.md).
 
 ## 2. Create a customer
 

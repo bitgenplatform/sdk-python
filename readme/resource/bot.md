@@ -2,7 +2,7 @@
 
 A bot is a technical customer your organization runs **for its own account**: an account like any other, flagged as a bot, whose financial moves are those of a customer but whose funds belong to the organization. It is left out of the assets under management and of the customer count, it does not appear among your customers or in the journal of transactions, and it cannot sign in to the BITGEN web application — its identity is validated at creation.
 
-A bot serves one or more **modules**, the extensions installed in your organization; a module is served by one bot at most. `client.bot` creates bots, lists them, reads one, attaches it to a module and closes it.
+A bot serves one or more **modules**, the extensions installed in your organization ([Extensions](extension.md)); a module is served by one bot at most. `client.bot` creates bots, lists them, reads one, attaches it to a module and closes it.
 
 `list()` and `get()` answer the identity of a bot and its modules, and **nothing more** — this is a dedicated entry point, not a view of an account. The details of the account behind a bot (contact details, identity file, settings) are read through [`client.customer`](customer.md), where the `bot` field tells a bot from a customer.
 

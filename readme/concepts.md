@@ -40,6 +40,8 @@ page.items  # the items of this page, typed models — Page[models.Asset] here
 
 `Page[T]` is generic: `page.items` is a `list[T]`, and a type checker knows what each item is.
 
+`client.core.list()`, `client.bot.modules()` and `client.account.collaborations()` are not paginated: their `count` is everything that matches.
+
 `client.autotrading.journal()` is the one paginated list with a bound: it pages inside a window of ten thousand lines, and its `count` stops there ([Automated trading](resource/autotrading.md#journal)).
 
 ## Query booleans
@@ -103,7 +105,7 @@ Each point is a tuple `(epoch seconds, value)`: `d` covers the last 24 hours wit
 
 By default, creating a customer sends them an activation email. Until they click it, the account stays `CREATED` and the **financial resources do not see it**: the bank answers `404 unknown_bank`, custody and staking `403 org_forbidden`, trading `403 user_not_in_scope`. Only the customer resource sees it (where the customer appears as `CREATED`). An organization that handles onboarding itself creates its customers with `needActivation=False` — usable right away, no BITGEN email — and `notify=False` for no BITGEN emails at all.
 
-If your organization uses BITGEN's identity verification, the customer's identity (KYC for a person, KYB for a business) must be validated first — `412 owner_identity_not_validated` when reading the EUR account, `403 kyc_not_validated` on custody, trading and staking otherwise. An organization that verifies the identity of its customers by its own means has no such requirement. The verification itself is not part of the SDK; its state is the `state` of the customer's identity.
+If your organization uses BITGEN's identity verification, the customer's identity (KYC for a person, KYB for a business) must be validated first — `412 owner_identity_not_validated` when reading the EUR account, `403 kyc_not_validated` on custody, trading and staking otherwise. An organization that verifies the identity of its customers by its own means has no such requirement. The verification — questionnaire, documents, their review by your compliance — goes through `client.identity` ([Identity](resource/identity.md)); its state is the `state` of the customer's identity.
 
 ![Activation and identity: from the creation of a customer to the financial resources](media/activation.svg)
 

@@ -216,6 +216,15 @@ CUSTOMER: dict[str, Any] = {
     },
     "alert": [],
 }
+SESSION: dict[str, Any] = {
+    "accessToken": "A_SESSION_TOKEN",
+    "sessionStartAt": NOW,
+    "sessionEndAt": NOW + 3600,
+    "rememberMe": False,
+    "data": [],
+}
+"""The session a sign-in answers — an hour, as the API opens it without `remember`"""
+
 ACCOUNT: dict[str, Any] = {
     "uuid": "CUSTOMER_UUID",
     "identity": identity("KYC"),
@@ -224,6 +233,381 @@ ACCOUNT: dict[str, Any] = {
     "notifications": {"login": True, "newsletter": False},
     "setup": setup(),
 }
+FEES: dict[str, Any] = {
+    "deposit": {"percent": -1, "fiat": -1},
+    "transaction": {"percent": -1, "fiat": -1},
+    "staking": {"percent": -1, "fiat": -1},
+    "custody": {"percent": -1, "fiat": -1},
+    "exit": {"percent": -1, "fiat": -1},
+}
+HUB_BRIEF: dict[str, Any] = {"uuid": "hub-1", "state": "ENABLED", "name": "HUB", "options": {}}
+HUB_DETAILS: dict[str, Any] = {
+    "uuid": "hub-1",
+    "updatedAt": NOW,
+    "createdAt": NOW,
+    "state": "ENABLED",
+    "isAvailable": True,
+    "name": "HUB",
+    "options": {},
+}
+ORGANIZATION_OWNER: dict[str, Any] = {
+    "uuid": "CUSTOMER_UUID",
+    "login": "jean@valjean.fr",
+    "firstname": "Jean",
+    "lastname": "Valjean",
+}
+ORGANIZATION_CORE: dict[str, Any] = {
+    "name": "ACME",
+    "registrationNumber": "834477747",
+    "vat": "FR23834477747",
+    "options": {"canMandate": False, "openApi": True},
+    "mode": "enterprise",
+    "fees": FEES,
+    "owner": ORGANIZATION_OWNER,
+}
+ORGANIZATION_FULL: dict[str, Any] = {
+    "uuid": "YOUR_ORGANIZATION_SCOPE",
+    "createdAt": NOW,
+    "state": "ENABLED",
+    "address": {"uuid": "address-2", "address": "470 Prom. des Anglais, 06200 Nice"},
+    "hub": HUB_DETAILS,
+    **ORGANIZATION_CORE,
+}
+ORGANIZATION_LISTED: dict[str, Any] = {
+    "uuid": "YOUR_ORGANIZATION_SCOPE",
+    "createdAt": NOW,
+    "state": "ENABLED",
+    "address": "470 Prom. des Anglais, 06200 Nice",
+    "hub": HUB_BRIEF,
+    **ORGANIZATION_CORE,
+}
+COLLABORATION_LINK: dict[str, Any] = {
+    "uuid": "COLLABORATION_UUID",
+    "state": "WAIT",
+    "invitation": {"state": "SENT", "email": "jean@valjean.fr", "firstname": "Jean", "lastname": "Valjean"},
+    "roles": ["ROLE_ADMIN"],
+    "mandate": "NONE",
+    "mandatedAt": None,
+}
+# the keys in the order the API answers them: `organizations` and `client` sit before `setup`
+ME: dict[str, Any] = {
+    "uuid": ACCOUNT["uuid"],
+    "identity": ACCOUNT["identity"],
+    "business": ACCOUNT["business"],
+    "organizations": [
+        {
+            **{key: value for key, value in ORGANIZATION_FULL.items() if key != "createdAt"},
+            "collaboration": COLLABORATION_LINK,
+        }
+    ],
+    "account": ACCOUNT["account"],
+    "notifications": ACCOUNT["notifications"],
+    "client": {
+        "roles": ["ROLE_USER"],
+        "hasTfa": False,
+        "hasPhishing": False,
+        "isValid": True,
+        "tfa": {"secret": "CX23AO5GUQ7QRUJ67MVV", "qrc": "otpauth://totp/BITGEN:account"},
+    },
+    "setup": ACCOUNT["setup"],
+    "session": SESSION,
+}
+"""`GET /account`: the account of the signed-in person, with an invitation awaiting an answer"""
+
+COLLABORATION_FULL: dict[str, Any] = {
+    "uuid": "COLLABORATION_UUID",
+    "createdAt": NOW,
+    "state": "ENABLED",
+    "collaborator": {"uuid": "CUSTOMER_UUID", "state": "ENABLED", "login": "jean@valjean.fr", "bot": False},
+    "manager": {"uuid": "MANAGER_UUID", "state": "ENABLED", "login": "manager@acme.fr", "bot": False},
+    "organization": {
+        "uuid": "YOUR_ORGANIZATION_SCOPE",
+        "createdAt": NOW,
+        "state": "ENABLED",
+        "hub": HUB_BRIEF,
+        "name": "ACME",
+        "mode": "enterprise",
+        "owner": ORGANIZATION_OWNER,
+    },
+    "invitation": None,
+    "roles": ["ROLE_EMPLOYEE"],
+    "mandate": "NONE",
+    "mandatedAt": None,
+}
+# `GET /config/{organization}`: the configuration of an organization, every key the API knows
+CONFIGURATION: dict[str, Any] = {
+    "uuid": "CONFIGURATION_UUID",
+    "state": "CREATED",
+    "data": {
+        "global": {
+            "domain": "app.acme.fr",
+            "user_can_actions": True,
+            "users_notifications": {
+                "identity_validated": True,
+                "identity_step_rejected": True,
+                "identity_step_requested": True,
+                "identity_renewed": True,
+                "identity_expiring": True,
+                "bank_credited": False,
+                "custody_received": True,
+                "trading_sell_credited": False,
+            },
+            "apps_access": {"bitgen_cgp": True},
+        },
+        "interface": {"logo": "data:image/png;base64,iVBORw0=", "color": "#1A1145", "textColor": "#FFFFFF"},
+    },
+}
+
+HUB_DOC: dict[str, Any] = {"uuid": "HUB_UUID", "state": "ENABLED", "name": "ACME Group", "options": []}
+MEMBER_DOC: dict[str, Any] = {
+    "uuid": "MEMBERSHIP_UUID",
+    "createdAt": 1_698_796_800,
+    "state": "ENABLED",
+    "member": {
+        "uuid": "MANAGER_UUID",
+        "state": "ENABLED",
+        "login": "marie@acme.fr",
+        "account": {
+            "email": "marie@acme.fr",
+            "firstname": "Marie",
+            "lastname": "Dupont",
+            "fin": None,
+            "phoneNumber": 612345678,
+            "phoneZone": "+33",
+            "address": {"uuid": "ADDRESS_UUID", "state": "CREATED", "address": "8 rue de la Paix, 75002 Paris"},
+        },
+        "bot": False,
+    },
+    "hub": HUB_DOC,
+    "roles": ["ROLE_HUB_OWNER"],
+}
+HUB_SUBSCRIPTION: dict[str, Any] = {
+    "label": json.dumps({"fr": "Offre Growth", "en": "Growth offer"}),
+    "description": json.dumps({"fr": "Pour une organisation en croissance", "en": "For a growing organization"}),
+    "price": 350,
+    "setupFee": 0,
+    "cycle": "monthly",
+    "features": [
+        {
+            "label": json.dumps({"fr": "Utilisateurs CRM", "en": "CRM users"}),
+            "description": json.dumps({"fr": "Nombre d'utilisateurs du CRM", "en": "Number of CRM users"}),
+            "data": 20,
+            "isHidden": False,
+        }
+    ],
+    "enrollment": {"state": "ENABLED", "startedAt": 1_698_796_800, "nextAt": 1_701_388_800},
+}
+HUB_ORGANIZATION_DOC: dict[str, Any] = {
+    "uuid": "YOUR_ORGANIZATION_SCOPE",
+    "createdAt": 1_698_796_800,
+    "state": "ENABLED",
+    "name": "ACME",
+    "owner": {"uuid": "MANAGER_UUID", "login": "marie@acme.fr", "firstname": "Marie", "lastname": "Dupont"},
+}
+
+PERSON_DOC: dict[str, Any] = {
+    "uuid": "CUSTOMER_UUID",
+    "createdAt": NOW,
+    "state": "ENABLED",
+    "isAvailable": True,
+    "login": "jean@valjean.fr",
+    "account": customer_account(),
+    "client": {"roles": ["ROLE_USER"], "hasTfa": False, "hasPhishing": False, "isValid": True},
+    "action": {"setup": setup()},
+    "identity": identity("KYC"),
+    "canLogin": True,
+    "bot": False,
+    "collaborations": {
+        "collaborator": [
+            {
+                "uuid": "COLLABORATION_UUID",
+                "state": "WAIT",
+                "roles": ["ROLE_EMPLOYEE"],
+                "organization": "ACME",
+                "organizationUuid": "YOUR_ORGANIZATION_SCOPE",
+                "manager": "MANAGER_UUID",
+            }
+        ],
+        "manager": [
+            {
+                "uuid": "COLLABORATION_UUID",
+                "state": "WAIT",
+                "mandate": "NONE",
+                "mandatedUntil": None,
+                "account": "jean@valjean.fr",
+                "organizationUuid": "YOUR_ORGANIZATION_SCOPE",
+                "roles": ["ROLE_EMPLOYEE"],
+            }
+        ],
+    },
+}
+COLLABORATOR_DOC: dict[str, Any] = {key: value for key, value in PERSON_DOC.items() if key != "isAvailable"}
+
+# `client.core.config()` and `client.extension`: what an organization installed, and the store
+CORE_SETTINGS: dict[str, Any] = {
+    "CUSTODY": {
+        "enabled": True,
+        "provider": "fireblocks",
+        "config": [
+            {"name": "apiKey", "data": {"type": "password", "value": "***"}},
+            {
+                "name": "webhook_receiver",
+                "data": {"type": "webhook", "value": "https://api.bitgen.com/custody/webhooks/TOKEN"},
+            },
+        ],
+    },
+    "AML": {
+        "enabled": True,
+        "provider": "scorechain",
+        "config": [
+            {"name": "api_key", "data": {"type": "password", "value": "***"}},
+            {"name": "threshold", "data": {"type": "int", "value": 50}},
+        ],
+    },
+    "STAKING": {"enabled": True, "provider": None, "config": []},
+}
+ALERT: dict[str, Any] = {
+    "uuid": "ALERT_UUID",
+    "updatedAt": 1701010800,
+    "createdAt": 1701007200,
+    "state": "OPEN",
+    "organization": {"uuid": "YOUR_ORGANIZATION_SCOPE", "state": "ENABLED", "hub": None, "name": "ACME"},
+    "user": {
+        "uuid": "CUSTOMER_UUID",
+        "account": {"email": "jean@valjean.fr", "firstname": "Jean", "lastname": "Valjean", "fin": None},
+        "bot": False,
+    },
+    "assignee": None,
+    "severity": "WARNING",
+    "type": "SUSPICIOUS_ACTIVITY",
+    "description": "Two on-chain withdrawals to a new address within a minute",
+    "confidence": 72,
+    "recommendation": "Ask the customer about the destination of the funds",
+    "factors": ["velocity", "new counterparty"],
+    "sources": {"observation": {"source": "custody", "transaction": "WITHDRAWAL_TRANSACTION_UUID"}},
+    "history": [],
+    "incidentKey": "INCIDENT_KEY",
+}
+INVOICE: dict[str, Any] = {
+    "uuid": "INVOICE_UUID",
+    "updatedAt": 1698800000,
+    "createdAt": 1698796800,
+    "state": "PENDING",
+    "data": {
+        "title": "Customer invoice",
+        "emailTemplate": "Billing/Invoice/Business/Renewal",
+        "locale": "EN",
+        "address": "12 rue de Rivoli, 75004 Paris, France",
+        "items": [
+            {
+                "label": "Subscription: Growth",
+                "amount": 420,
+                "quantity": 1,
+                "amountWithoutVat": 350,
+                "serviceCost": 0,
+                "vat": 70,
+            }
+        ],
+        "invoice": {"date": "01/11/2023", "number": "BTGN-4F7K2M9QX1ZD", "payment": [{"mode": "sepa"}]},
+        "customer": {"firstname": "Marie", "lastname": "Dupont", "email": "marie@acme.fr"},
+        "organization": {"name": "ACME", "number": "123456789", "vat": "FR00123456789"},
+    },
+    "amount": 420,
+}
+DASHBOARD_ORGANIZATION: dict[str, Any] = {
+    "at": 1701003600,
+    "aum": {"total": 48210.37, "month": 4.12},
+    "clients": {"active": 12, "new": 2},
+    "performance": {"value": 3.42, "market": 5.1},
+    "staking": {"revenues": 1.63, "apy": 3.1},
+    "capital": {
+        "d": [[1700996400, 48102.4], [1701000000, 48190.05], [1701003600, 48210.37]],
+        "w": [[1700996400, 48102.4], [1701000000, 48190.05], [1701003600, 48210.37]],
+        "m": [[1700996400, 48102.4], [1701000000, 48190.05], [1701003600, 48210.37]],
+        "y": [[1700996400, 48102.4], [1701000000, 48190.05], [1701003600, 48210.37]],
+        "all": [[1700996400, 48102.4], [1701000000, 48190.05], [1701003600, 48210.37]],
+    },
+    "assets": [
+        {"label": "Ethereum", "value": 61.42},
+        {"label": "Bitcoin", "value": 30.15},
+        {"label": "Euro", "value": 8.43},
+    ],
+    "alerts": {"count": 0, "items": []},
+    "transactions": [
+        {"name": "Jean Valjean", "action": "buy", "asset": "ETH", "amount": 0.02437, "value": 50.0, "date": 1701003600},
+        {"name": "Jean Valjean", "action": "stake", "asset": "ETH", "amount": 0.5, "value": None, "date": 1699318800},
+    ],
+}
+DASHBOARD_CUSTOMER: dict[str, Any] = {
+    "accounts": {"euro": 126.15, "crypto": 1120.18, "staking": 1017.38},
+    "capital": {
+        "d": [[1700996400, 2240.12], [1701000000, 2262.89], [1701003600, 2263.71]],
+        "w": [[1700996400, 2240.12], [1701000000, 2262.89], [1701003600, 2263.71]],
+        "m": [[1700996400, 2240.12], [1701000000, 2262.89], [1701003600, 2263.71]],
+        "y": [[1700996400, 2240.12], [1701000000, 2262.89], [1701003600, 2263.71]],
+        "all": [[1700996400, 2240.12], [1701000000, 2262.89], [1701003600, 2263.71]],
+    },
+    "assets": [
+        {"label": "Ethereum", "value": 67.38},
+        {"label": "Bitcoin", "value": 27.05},
+        {"label": "Euro", "value": 5.57},
+    ],
+}
+EXTENSION: dict[str, Any] = {
+    "uuid": "EXTENSION_UUID",
+    "state": "ENABLED",
+    "name": "auto-trading",
+    "category": "AI",
+    "label": {"fr": "Trading automatique", "en": "Automated trading"},
+    "description": {"fr": "Un robot qui investit", "en": "A bot that invests"},
+    "config": {
+        "version": "1.0.0",
+        "url": "www.bitgen.com",
+        "access": "/autotrading",
+        "logo": "data:image/svg+xml;base64,PHN2Zy8+",
+        "banner": "data:image/png;base64,iVBORw0=",
+    },
+    "price": {"setup": 0, "amount": 350, "cycle": "monthly", "by": "organization"},
+}
+INSTALLED: dict[str, Any] = {
+    "uuid": "APPLICATION_UUID",
+    "createdAt": NOW,
+    "state": "ENABLED",
+    "mode": "APP",
+    "extension": {"uuid": "EXTENSION_UUID", "state": "ENABLED"},
+    "bot": {"uuid": "BOT_UUID", "state": "ENABLED", "login": "bot_xTsIUym8872s@YOUR_ORGANIZATION_SCOPE", "bot": True},
+    "nextPaymentAt": NOW + 2_592_000,
+    "ending": None,
+    "endingAt": None,
+    "config": "{}",
+    "token": None,
+}
+
+# `client.search`: the suggestions, the same searches in detail, and the lookups by exact value
+SEARCH_LABELS: dict[str, tuple[str, str]] = {
+    "customer": ("CUSTOMER_UUID", "jane.doe@example.com"),
+    "collaborator": ("COLLABORATOR_UUID", "john.smith@acme.com"),
+    "accounts": ("CUSTOMER_UUID", "jane.doe@example.com"),
+    "hub": ("HUB_UUID", "ACME Group"),
+    "organization": ("ORGANIZATION_UUID", "ACME"),
+}
+SEARCH_GRIDS: dict[str, list[dict[str, Any]]] = {
+    "customer": [{key: value for key, value in CUSTOMER.items() if key != "alert"}],
+    "collaborator": [
+        {
+            **COLLABORATION_FULL,
+            "isAvailable": True,
+            "collaborator": {key: value for key, value in PERSON_DOC.items() if key != "collaborations"},
+            "manager": None,
+            "organization": ORGANIZATION_FULL,
+        }
+    ],
+    "accounts": [PERSON_DOC],
+    "hub": [{"uuid": "HUB_UUID", "state": "ENABLED", "name": "ACME Group", "options": []}],
+    "organization": [ORGANIZATION_FULL],
+}
+"""`GET /user` answers the same person without `isAvailable`"""
+
 BANK_ACCOUNT: dict[str, Any] = {
     "uuid": "bank-1",
     "message": "BTGN-4242",
@@ -535,8 +919,8 @@ DELIVERIES: list[dict[str, Any]] = [
     },
 ]
 APIKEYS: dict[str, dict[str, Any]] = {
-    "APIKEY_UUID": {
-        "uuid": "APIKEY_UUID",
+    "3f6c2a9e-8b14-4d27-9e05-c1a7b4d3e812": {
+        "uuid": "3f6c2a9e-8b14-4d27-9e05-c1a7b4d3e812",
         "state": "ENABLED",
         "name": "backend",
         "permissions": [
@@ -724,6 +1108,128 @@ class DocsHandler(QuietHandler):
             self._answer(201, {"uuid": "CUSTOMER_UUID"})
         elif method == "GET" and segments == ["customer"]:
             self._answer(200, {"count": 1, "items": [CUSTOMER]})
+        elif method in {"POST", "PATCH"} and segments == ["account", "login"]:
+            # A sign-in: the account of the user with the session the SDK then carries
+            self._answer(202, {**ACCOUNT, "session": SESSION})
+        elif (method == "DELETE" and segments == ["account", "login", "logout"]) or (
+            method in {"POST", "PATCH"} and segments == ["account", "security", "password"]
+        ):
+            self._answer(202, [])
+        elif method == "POST" and segments == ["account", "register"]:
+            self._answer(201, {"uuid": "CUSTOMER_UUID"})
+        elif method == "PATCH" and segments == ["account", "register"]:
+            # An activation opens a session, unless the account may not sign in
+            self._answer(202, {**ME, "uuid": "CUSTOMER_UUID"})
+        elif method == "GET" and segments == ["account"]:
+            self._answer(200, ME)
+        elif method in {"PUT", "DELETE"} and segments == ["account"]:
+            self._answer(200, [])
+        elif method == "GET" and segments == ["account", "collaborations"]:
+            self._answer(200, {"count": 1, "items": [COLLABORATION_FULL]})
+        elif (
+            (
+                method == "PUT"
+                and len(segments) == 2
+                and segments[1:] in (["address"], ["password"], ["tfa"], ["phishing"])
+            )
+            or (method == "PATCH" and len(segments) == 3 and segments[1] in {"freeze", "unfreeze"})
+            or (method == "PUT" and len(segments) == 3 and segments[1] == "address")
+        ) and segments[0] == "account":
+            # the writes of an account, and the freeze, the unfreeze and the address of a customer
+            self._answer(200, [])
+        elif method == "GET" and len(segments) == 3 and segments[0] == "account" and segments[2] == "collaborations":
+            self._answer(200, {"count": 1, "items": [COLLABORATION_FULL]})
+        elif method in {"GET", "PATCH"} and len(segments) == 2 and segments[0] == "config":
+            self._answer(200, CONFIGURATION if method == "GET" else [])
+        elif method == "GET" and segments == ["user"]:
+            self._answer(200, {"count": 1, "items": [COLLABORATOR_DOC]})
+        elif method == "GET" and segments == ["accounts"]:
+            self._answer(200, {"count": 1, "items": [PERSON_DOC]})
+        elif segments[:1] == ["hub"] or segments[:2] == ["subscription", "hub"]:
+            self._hub(method, segments)
+        elif method == "GET" and segments == ["alert"]:
+            self._answer(200, {"count": 1, "items": [{**ALERT, "risk_profile": None}]})
+        elif method == "GET" and len(segments) == 3 and segments[0] == "alert" and segments[2] == "inspect":
+            inspected = {
+                "uuid": "CUSTOMER_UUID",
+                "bot": False,
+                "identity_state": "VALIDATED",
+                "age": 32,
+                "risk_profile": None,
+            }
+            context = {"events_count": 67, "related_alerts_count": 2, "last_event_at": "2023-11-26T13:00:00+00:00"}
+            self._answer(200, {"alert": ALERT, "user": inspected, "context": context})
+        elif method == "PATCH" and segments[:1] == ["alert"] and len(segments) in (2, 3):
+            self._answer(200, [])
+        elif method == "GET" and segments == ["invoice"]:
+            self._answer(200, {"count": 1, "items": [INVOICE]})
+        elif method == "GET" and len(segments) == 3 and segments[0] == "invoice" and segments[2] == "download":
+            link = {"url": "https://example.com/invoices/INVOICE_UUID.pdf?signature=SIGNATURE"}
+            self._answer(200, link) if segments[1] == "INVOICE_UUID" else self._error(404, "unknown_invoice")
+        elif method == "GET" and segments == ["crypto", "overview"]:
+            self._answer(200, DASHBOARD_ORGANIZATION)
+        elif method == "GET" and len(segments) == 3 and segments[:2] == ["crypto", "overview"]:
+            self._answer(200, DASHBOARD_CUSTOMER)
+        elif segments[:1] == ["identity"] and segments[1:2] in (["survey"], ["documents"], ["renew"]):
+            self._identity(method, segments)
+        elif segments[:2] == ["applications", "extensions"]:
+            self._extensions(method, segments)
+        elif (
+            len(segments) == 3
+            and segments[0] == "applications"
+            and segments[1] != "core"
+            and segments[2]
+            in {
+                "core",
+                "apps",
+                "extension",
+            }
+        ):
+            self._installed(method, segments[2])
+        elif method == "GET" and len(segments) == 3 and segments[:2] == ["bff", "search"]:
+            uuid, label = SEARCH_LABELS.get(segments[2], ("UUID", "label"))
+            self._answer(200, [{"id": uuid, "label": label}])
+        elif method == "GET" and len(segments) == 4 and segments[:2] == ["bff", "search"] and segments[3] == "grid":
+            self._answer(200, SEARCH_GRIDS.get(segments[2], []))
+        elif method == "GET" and len(segments) == 5 and segments[:2] == ["bff", "loadby"]:
+            # an object, or an empty list when nothing is found
+            hit = not segments[3].startswith("unknown")
+            label = SEARCH_LABELS.get(segments[2], ("", segments[3]))[1]
+            self._answer(200, {"id": f"{segments[2].upper()}_UUID", "label": label} if hit else [])
+        elif method == "GET" and segments == ["organization"]:
+            self._answer(200, {"count": 1, "items": [ORGANIZATION_LISTED]})
+        elif (
+            method == "POST"
+            and len(segments) in {3, 4}
+            and segments[0] == "organization"
+            and segments[2] == "collaborations"
+        ):
+            self._answer(201, {"uuid": "COLLABORATION_UUID"})
+        elif (
+            method == "GET" and len(segments) == 3 and segments[0] == "organization" and segments[2] == "collaborations"
+        ):
+            self._answer(200, {"count": 1, "items": [COLLABORATION_FULL]})
+        elif (
+            method == "GET" and len(segments) == 4 and segments[0] == "organization" and segments[2] == "collaborations"
+        ):
+            self._answer(200, COLLABORATION_FULL)
+        elif method in {"PUT", "DELETE"} and segments[0] == "organization" and segments[2:3] == ["collaborations"]:
+            self._answer(200, [])
+        elif method == "GET" and len(segments) == 2 and segments[0] == "organization":
+            self._answer(200, {**ORGANIZATION_FULL, "uuid": segments[1]})
+        elif method in {"PUT", "DELETE"} and len(segments) == 2 and segments[0] == "organization":
+            self._answer(200, [])
+        elif method == "PATCH" and len(segments) == 2 and segments[0] == "invitation":
+            self._answer(202, [])
+        elif method == "POST" and len(segments) == 3 and segments[0] == "invitation" and segments[2] == "resend":
+            self._answer(201, [])
+        elif (
+            method == "PATCH"
+            and len(segments) == 3
+            and segments[0] == "customer"
+            and segments[2] == "resend-activation"
+        ):
+            self._answer(200, {"uuid": "CUSTOMER_UUID"})
         elif len(segments) == 2 and segments[0] == "account":
             self._answer(200, []) if method == "PUT" else self._answer(200, ACCOUNT)
         elif method == "POST" and segments == ["bank"]:
@@ -740,6 +1246,11 @@ class DocsHandler(QuietHandler):
             self._answer(200, {"transaction": "transaction-2"})
         elif method == "GET" and len(segments) == 3 and segments[0] == "custody" and segments[2] == "portfolio":
             self._answer(200, PORTFOLIO)
+        elif method == "PATCH" and (
+            (len(segments) == 3 and segments[0] == "custody") or (len(segments) == 2 and segments[0] == "transaction")
+        ):
+            # the compliance acts on a wallet, or decides on a transaction
+            self._answer(200, [])
         elif method == "GET" and len(segments) == 3 and segments[0] == "custody":
             found = lookup(segments[2])
             if found is None:
@@ -828,6 +1339,10 @@ class DocsHandler(QuietHandler):
             self._answer(200, {"count": len(DELIVERIES), "items": DELIVERIES})
         elif method == "GET" and len(segments) == 3 and segments[0] == "organization" and segments[2] == "apikeys":
             self._answer(200, {"count": len(APIKEYS), "items": list(APIKEYS.values())})
+        elif method == "POST" and len(segments) == 3 and segments[0] == "organization" and segments[2] == "apikeys":
+            self._answer(201, {"apiKey": "NEW_API_KEY_SECRET", "name": "backend"})
+        elif method == "DELETE" and len(segments) == 4 and segments[0] == "organization" and segments[2] == "apikeys":
+            self._answer(200, []) if segments[3] in APIKEYS else self._error(404, "unknown_apikey")
         elif method == "GET" and len(segments) == 4 and segments[0] == "organization" and segments[2] == "apikeys":
             found_key = APIKEYS.get(segments[3])
             self._error(404, "unknown_apikey") if found_key is None else self._answer(200, found_key)
@@ -902,6 +1417,66 @@ class DocsHandler(QuietHandler):
             self.send_header("Content-Length", str(len(body)))
             self.end_headers()
             self.wfile.write(body)
+
+    def _extensions(self, method: str, segments: list[str]) -> None:
+        action = segments[3] if len(segments) == 4 else None
+        if method == "GET" and len(segments) == 2:
+            self._answer(200, {"count": 1, "items": [EXTENSION]})
+        elif method == "GET" and len(segments) == 3:
+            self._answer(200, {**EXTENSION, "uuid": segments[2]})
+        elif method == "PATCH" and action == "activate":
+            self._answer(200, {"state": "ENABLED"})
+        elif method == "PATCH" and action == "suspend":
+            self._answer(200, {"ending": "SUSPEND", "endingAt": NOW + 2_000_000})
+        elif method == "PATCH" and action == "cancel":
+            self._answer(200, [])
+        else:
+            self._answer(404, {"error": True, "message": "not_found", "code": 404})
+
+    def _identity(self, method: str, segments: list[str]) -> None:
+        route = (method, segments[1], len(segments))
+        if route == ("POST", "survey", 3):
+            self._answer(201, {"url": "https://example.com/verification/SESSION_ID"})
+        elif route == ("POST", "documents", 3):
+            self._answer(201, [])
+        elif route == ("GET", "documents", 4):
+            self._answer(200, {"data": ["JVBERi0xLjQK"]})
+        elif route == ("PATCH", "documents", 4):
+            self._answer(200, [])
+        elif route == ("PATCH", "renew", 4):
+            self._answer(200, {"status": "reset"})
+        else:
+            self._error(404, "not_found")
+
+    def _installed(self, method: str, what: str) -> None:
+        if method == "GET" and what == "core":
+            self._answer(200, CORE_SETTINGS)
+        elif method == "PUT" and what == "core":
+            self._answer(200, [])
+        elif method == "GET" and what == "apps":
+            self._answer(200, {"count": 1, "items": [INSTALLED]})
+        elif method == "POST" and what == "extension":
+            self._answer(201, {"uuid": "APPLICATION_UUID"})
+        else:
+            self._answer(404, {"error": True, "message": "not_found", "code": 404})
+
+    def _hub(self, method: str, segments: list[str]) -> None:
+        """The hubs of the person: a hub, its members, its organizations, its subscription — the canonical ACME Group"""
+        tail = segments[2] if len(segments) > 2 else None
+        if segments[0] == "subscription":
+            self._answer(200, HUB_SUBSCRIPTION)
+        elif method == "GET" and len(segments) == 1:
+            self._answer(200, {"count": 1, "items": [HUB_DOC]})
+        elif method == "GET" and len(segments) == 2:
+            self._answer(200, HUB_DOC)
+        elif method == "GET" and tail == "memberships":
+            self._answer(200, {"count": 1, "items": [MEMBER_DOC]} if len(segments) == 3 else MEMBER_DOC)
+        elif method == "POST" and tail == "memberships":
+            self._answer(201, {"uuid": "MEMBERSHIP_UUID"})
+        elif method == "GET" and tail == "organizations":
+            self._answer(200, {"count": 1, "items": [HUB_ORGANIZATION_DOC]})
+        else:
+            self._answer(200, [])
 
     def _answer(self, status: int, body: object) -> None:
         encoded = json.dumps(body).encode("utf-8")

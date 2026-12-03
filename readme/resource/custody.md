@@ -1,6 +1,6 @@
 # Custody wallets
 
-A custody wallet holds the crypto of a customer for one asset, at the custodian of the platform: a deposit address the customer sends funds to, an exact balance, and on-chain withdrawals to external addresses. `client.custody` lists and reads the wallets of a customer, provisions them, reads the EUR value of their custody, and withdraws.
+A custody wallet holds the crypto of a customer for one asset, at the custodian of the platform: a deposit address the customer sends funds to, an exact balance, and on-chain withdrawals to external addresses. `client.custody` lists and reads the wallets of a customer, provisions them, reads the EUR value of their custody, and withdraws; with a session, the compliance of your organization freezes a wallet, unfreezes it, and reconciles it with the custodian.
 
 Examples use `client`, a configured `BitgenClient` ([Configuration](../configuration.md)), and `customer`, the `Created` returned by `client.customer.create()`. A customer is designated by a `UserRef`: their uuid, or a model carrying it ([User references](../concepts.md#user-references)). `wallets` and `wallet` also take the uuid of your organization (your `scope`) to read its treasury wallets (`type` `TREASURY`, read-only); `portfolio` and `withdraw` are for customers only. A customer who is not an activated member of your organization is refused with `403 org_forbidden` ([Activation and identity](../concepts.md#activation-and-identity)); another organization, with `403 cross_org_forbidden`.
 
@@ -12,6 +12,10 @@ Examples use `client`, a configured `BitgenClient` ([Configuration](../configura
 | `wallet(user, asset)` | Reads one wallet with its EUR value curve — provisions it on first read | `Wallet` |
 | `portfolio(user)` | Reads the EUR value curve of the whole custody of a customer | `CustodyPortfolio` |
 | `withdraw(user, asset, amount, targetAddress, ...)` | Sends crypto from a wallet to an external address | `CustodyWithdrawal` |
+| `freeze(user, asset)` | Freezes the wallet of a customer — a session of the compliance | `None` |
+| `unfreeze(user, asset)` | Unfreezes it — a session of the compliance | `None` |
+| `resync(user, asset)` | Sets its balance to what the custodian holds — a session of the compliance | `None` |
+| `dismiss(user, asset)` | Acknowledges a surplus at the custodian — a session of the compliance | `None` |
 
 Models of this resource, under `bitgen.models`: `Wallet`, `AssetRef`, `CustodyPortfolio`, `CustodyWithdrawal`, `TravelRule` (`TravelRulePerson`, `TravelRulePlatform`) — the constant classes `WalletState`, `WalletType`, and the shared `History`.
 
@@ -120,6 +124,62 @@ if withdrawal.transaction is not None:
 
 Customers only: your organization's uuid is refused with `415 custody_treasury_withdraw_unsupported`. The EUR value of the withdrawal must reach the minimum (`416 withdraw_below_minimum` — [Amounts](../concepts.md#amounts)). Returns a `CustodyWithdrawal`: `transaction`, the uuid of the `Transaction` created for the withdrawal ([Transactions](transaction.md)) — `None` while the analysis has not created it yet.
 
+## Freeze
+
+```
+client.custody.freeze(user: UserRef, asset: str | models.Asset | AssetRef) -> None
+```
+
+The wallet becomes `FROZEN`: nothing leaves it (`403 wallet_frozen`), and a deposit to it is held for the compliance. Freezing a frozen wallet changes nothing.
+
+Needs a session of the compliance of the customer — the administrators and the compliance administrators of the organization, and a compliance officer for the customers of its branch — who also holds the right to move their crypto ([Configuration](../configuration.md#session)); a client built on an API key gets a `ValueError` before any request.
+
+```python
+client.custody.freeze(customer, "ETH")
+```
+
+## Unfreeze
+
+```
+client.custody.unfreeze(user: UserRef, asset: str | models.Asset | AssetRef) -> None
+```
+
+The wallet is usable again. Unfreezing a wallet that is not frozen changes nothing.
+
+The same session as `freeze`.
+
+```python
+client.custody.unfreeze(customer, "ETH")
+```
+
+## Resync
+
+```
+client.custody.resync(user: UserRef, asset: str | models.Asset | AssetRef) -> None
+```
+
+Reads the balance the custodian holds for the wallet, and **makes it the balance of the wallet** — less the network fees the customer still owes. Refused under zero (`422 custody_resync_below_zero`), while a movement of the wallet is under way (`422 custody_wallet_inflight`), or while another operation holds it (`423 custody_lock_unavailable`).
+
+The same session as `freeze`.
+
+```python
+client.custody.resync(customer, "ETH")
+```
+
+## Dismiss
+
+```
+client.custody.dismiss(user: UserRef, asset: str | models.Asset | AssetRef) -> None
+```
+
+Acknowledges a surplus the custodian holds for the wallet, the balance of the wallet untouched. The same refusals as `resync`, but under zero.
+
+The same session as `freeze`.
+
+```python
+client.custody.dismiss(customer, "ETH")
+```
+
 ## Errors
 
 In addition to the [common errors](../errors.md#common-errors):
@@ -128,20 +188,24 @@ In addition to the [common errors](../errors.md#common-errors):
 |---|---|---|
 | `400` | `invalid_amount` | The amount is not valid |
 | `400` | `invalid_travel_rule` | `travelRule` mixes the two forms, or a field is too long |
+| `400` | `invalid_custody_action` | An action the API does not know |
 | `403` | `org_forbidden` | The customer is not an activated member of your organization |
 | `403` | `cross_org_forbidden` | The uuid belongs to another organization |
 | `403` | `account_frozen` | The customer's account is frozen |
 | `403` | `kyc_not_validated` | Your organization uses BITGEN's identity verification and the customer's identity is not validated ([Activation and identity](../concepts.md#activation-and-identity)) |
 | `403` | `wallet_frozen` | The wallet is frozen |
 | `403` | `user_actions_disabled` | Customer actions are disabled for your organization (`user_can_actions` flag) |
+| `403` | `not_compliance` | `freeze`, `unfreeze`, `resync`, `dismiss`: the caller is not the compliance of the customer |
 | `404` | `unknown_asset` | Unknown asset — the wallet uuid is not accepted |
 | `404` | `unknown_organization` | The organization is unknown |
 | `404` | `withdraw_organization_unresolved` | The organization of the withdrawal is unresolved |
+| `404` | `unknown_wallet` | `freeze`, `unfreeze`, `resync`, `dismiss`: the customer has no wallet for this asset |
 | `409` | `duplicate_withdraw` | Duplicate withdrawal |
 | `409` | `withdraw_replay_mismatch` | Same `idempotencyKey` replayed with a different amount or destination address. An identical replay returns the existing movement, without sending anything on chain |
 | `412` | `custody_not_enabled` | The `CUSTODY` connector of your organization is not enabled |
 | `415` | `custody_portfolio_treasury_unsupported` | `portfolio` on your organization |
 | `415` | `custody_treasury_withdraw_unsupported` | `withdraw` on your organization |
+| `415` | `custody_treasury_adjust_unsupported` | `freeze`, `unfreeze`, `resync`, `dismiss` on your organization |
 | `416` | `amount_precision_exceeded` | More decimals than the asset allows |
 | `416` | `withdraw_below_minimum` | The EUR value of the quantity is below the minimum |
 | `416` | `withdraw_price_unavailable` | No price is available to value the withdrawal |
@@ -154,6 +218,10 @@ In addition to the [common errors](../errors.md#common-errors):
 | `422` | `invalid_idempotency_key` | `idempotencyKey` is not valid (64 characters max) |
 | `422` | `asset_not_supported` | The custodian does not support this asset |
 | `422` | `asset_address_unavailable` | No deposit address is available for this asset |
+| `422` | `custody_wallet_inflight` | `resync`, `dismiss`: a movement of the wallet is under way |
+| `422` | `custody_resync_below_zero` | `resync`: the balance would go under zero |
+| `422` | `custody_vault_unreadable` | `resync`, `dismiss`: the custodian gave a balance that cannot be read |
+| `422` | `custody_asset_not_supported` | `resync`, `dismiss`: the custodian does not support this asset |
 | `423` | `blocked_by_alert` | An active compliance alert blocks the customer |
 | `423` | `custody_lock_unavailable` | The custody is locked by a concurrent operation |
 | `503` | `custody_vault_unavailable` | The custodian's vault is unavailable |

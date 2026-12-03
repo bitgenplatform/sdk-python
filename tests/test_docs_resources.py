@@ -6,6 +6,7 @@ scripts is a test here: a resource added later is checked without touching this 
 from __future__ import annotations
 
 import builtins
+import dataclasses
 import inspect
 import re
 from pathlib import Path
@@ -27,7 +28,7 @@ _SIGNATURE = re.compile(r"^client\.(\w+)\.(\w+)\((.*)\) -> (.+)$")
 _PASCAL = re.compile(r"`([A-Z][A-Za-z0-9]*[a-z][A-Za-z0-9]*)`")
 _TYPING_NAMES = {"Any", "None", "Page", "Decimal"}
 # sample values written in backticks that are not names of the SDK, listed explicitly
-_SAMPLES = {"asset.md": {"Bitcoin"}}
+_SAMPLES = {"asset.md": {"Bitcoin"}, "dashboard.md": {"Euro"}}
 
 
 def resource_of(page: Path) -> tuple[str, Any]:
@@ -119,3 +120,39 @@ def test_every_pascal_case_name_in_backticks_is_an_export(page: Path) -> None:
     known = exported_names() | _SAMPLES.get(page.name, set())
     unknown = sorted({name for name in _PASCAL.findall(text) if name not in known})
     assert unknown == [], f"{page.name}: names in backticks that the SDK does not export: {unknown}"
+
+
+# The model a page documents under `## Get`, and the attribute table that must list its fields exactly
+_MAIN_MODEL = {"account.md": "Me", "organization.md": "Organization", "collaborator.md": "Collaboration"}
+_ATTRIBUTE_TABLE = re.compile(r"^\|\s*Attribute\s*\|.*?\n\|[-| ]+\n((?:\|.*\n)+)", re.MULTILINE)
+
+
+def attributes_of(text: str, section: str) -> list[str]:
+    """The attributes an `## <section>` table lists, in its order"""
+    body = re.split(r"^## ", text, flags=re.MULTILINE)
+    for part in body:
+        if not part.startswith(section):
+            continue
+        table = _ATTRIBUTE_TABLE.search(part)
+        if table is None:
+            continue
+        names: list[str] = []
+        for row in table.group(1).splitlines():
+            cell = row.split("|")[1] if "|" in row else ""
+            names += re.findall(r"`([^`]+)`", cell)
+        return names
+    return []
+
+
+@pytest.mark.parametrize("page", [p for p in PAGES if p.name in _MAIN_MODEL], ids=lambda page: str(page.name))
+def test_the_attribute_table_lists_every_field_of_the_model(page: Path) -> None:
+    """A field added to a model, or dropped from it, has to reach the page — the table is the contract of the read"""
+    model = getattr(bitgen.models, _MAIN_MODEL[page.name])
+    real = [field.name for field in dataclasses.fields(model)]
+    documented = attributes_of(page.read_text(encoding="utf-8"), "Get")
+    assert documented, f"{page.name}: no attribute table under ## Get"
+    assert sorted(documented) == sorted(real), (
+        f"{page.name}: the table of ## Get does not match {model.__name__}\n"
+        f"  missing from the page: {sorted(set(real) - set(documented))}\n"
+        f"  not a field anymore:   {sorted(set(documented) - set(real))}"
+    )

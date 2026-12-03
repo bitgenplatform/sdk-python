@@ -3,6 +3,9 @@
 from __future__ import annotations
 
 import json
+import re
+import time
+from collections.abc import Callable
 
 import pytest
 
@@ -215,3 +218,316 @@ def test_no_http_answer_becomes_status_zero_with_the_transport_error_as_cause(
         http.get("/x")
     assert caught.value.code == "network_error"
     assert "SECRET-KEY" not in str(caught.value) + str(caught.value.__cause__)
+
+
+PEM = (
+    "-----BEGIN PRIVATE KEY-----\nMIIEvQIBADANBgkqhkiG9w0BAQEFAASC/+abcdEFGHijklMNOPqrstUVWXyz0123456789/+ABCD\n"
+    "Zm9vYmFyYmF6cXV4LyszNDU2Nzg5MDEyMzQ1Njc4OTAxMjM0NTY3ODkwMTIz/+Q2Nzg5\n-----END PRIVATE KEY-----"
+)
+
+
+def test_a_body_broken_after_a_v4_error_answers_the_code_of_that_error(
+    http: HttpClient, transport: FakeTransport
+) -> None:
+    transport.will_answer(
+        423,
+        '{"error":true,"message":"identity_not_renewable","code":423}'
+        '{"error":true,"message":"EntityManager is closed"}<html>500</html>',
+    )
+    with pytest.raises(BitgenError) as caught:
+        http.get("/x")
+    assert (caught.value.status, caught.value.code) == (423, "identity_not_renewable")
+
+
+def _u(char: str) -> str:
+    units = char.encode("utf-16-be").hex()
+    return "".join(f"\\u{units[i : i + 4]}" for i in range(0, len(units), 4))
+
+
+def _json(text: str) -> str:
+    return json.dumps(text, ensure_ascii=False)[1:-1]
+
+
+def _php(text: str) -> str:
+    return "".join(_u(char) if ord(char) > 0x7E else char for char in _json(text).replace("/", "\\/"))
+
+
+def _upper(match: re.Match[str]) -> str:
+    return "\\u" + match.group(1).upper()
+
+
+ENCODERS: dict[str, Callable[[str], str]] = {
+    "json": _json,
+    "slashes": lambda text: _json(text).replace("/", "\\/"),
+    "php": _php,
+    "symfony": lambda text: "".join(
+        _u(char) if char in "<>'&" else char for char in _php(text).replace('\\"', "\\u0022")
+    ),
+    "upper": lambda text: re.sub(r"\\u([0-9a-f]{4})", _upper, _php(text)),
+    "twice": lambda text: _json(_php(text)),
+    "eight": lambda text: _json(_json(_json(_json(_json(_json(_json(_php(text)))))))),
+}
+PASSWORD = "mot\"de\\passe-é😀/42<'&>fin"
+
+
+@pytest.mark.parametrize("encoder", ENCODERS)
+@pytest.mark.parametrize("secret", [PEM, PASSWORD, 'a-secret-that-ends-escaped/é"'])
+def test_a_secret_echoed_escaped_whatever_the_encoder_and_however_many_times_is_redacted_whole(
+    http: HttpClient, transport: FakeTransport, encoder: str, secret: str
+) -> None:
+    assert ENCODERS[encoder](secret) != secret
+    transport.will_answer(400, f"refused {ENCODERS[encoder](secret)} end")
+    with pytest.raises(BitgenError) as caught:
+        http.post("/x", {"secret": secret}, secrets=(secret,))
+    assert caught.value.code == "refused [redacted] end"
+
+
+def test_a_secret_that_holds_another_one_is_redacted_whole(transport: FakeTransport) -> None:
+    keyed = HttpClient(transport, "org-uuid", "Hunter2Hunter2", "https://api.example.test", 30.0, "ua")
+    transport.will_answer(400, "refused Hunter2Hunter2-Secret-Suffix")
+    with pytest.raises(BitgenError) as caught:
+        keyed.post("/x", {}, secrets=("Hunter2Hunter2-Secret-Suffix",))
+    assert caught.value.code == "refused [redacted]"
+
+
+@pytest.mark.parametrize(
+    ("echo", "secrets", "code"),
+    [
+        ("AAAAbbbbCCCCddddEEEE", ("AAAAbbbbCCCC", "CCCCddddEEEE"), "refused [redacted]"),
+        ("abcabcabcabcabcabc", ("abcabcabcabc",), "refused [redacted]"),
+        ("x Tr0ub4dor&3   after", ("Tr0ub4dor&3  ",), "refused x [redacted] after"),
+    ],
+)
+def test_overlapping_secrets_and_a_secret_ending_with_spaces_are_redacted_whole(
+    http: HttpClient, transport: FakeTransport, echo: str, secrets: tuple[str, ...], code: str
+) -> None:
+    transport.will_answer(400, f"refused {echo}")
+    with pytest.raises(BitgenError) as caught:
+        http.post("/x", {}, secrets=secrets)
+    assert caught.value.code == code
+    transport.will_answer(200, f"refused {echo}")  # a 2xx that is not JSON: redacted before it is trimmed too
+    with pytest.raises(BitgenError) as caught:
+        http.post("/x", {}, secrets=secrets)
+    assert caught.value.code == code
+
+
+def test_redacting_stays_linear(http: HttpClient, transport: FakeTransport) -> None:
+    started = time.monotonic()
+    transport.will_answer(400, "Old" + "\\" * 40000)
+    with pytest.raises(BitgenError) as caught:
+        http.post("/x", {}, secrets=('Old\\"Passw0rd!', "\\\\abcdefgh"))
+    assert caught.value.code == ("Old" + "\\" * 40000)[:200]
+    secret = "é/" * 3000 + "a" * 200000
+    transport.will_answer(400, f"refused x{secret}")
+    with pytest.raises(BitgenError) as caught:
+        http.post("/x", {}, secrets=(secret,))
+    assert caught.value.code == "refused x[redacted]"
+    assert time.monotonic() - started < 10
+
+
+def test_a_body_nested_too_deep_is_a_bitgen_error(http: HttpClient, transport: FakeTransport) -> None:
+    for status in (400, 200):
+        transport.will_answer(status, "[" * 100000 + "]" * 100000)
+        with pytest.raises(BitgenError) as caught:
+            http.get("/x")
+        assert caught.value.status == status
+
+
+def test_a_byte_order_mark_is_dropped_from_a_raw_body(http: HttpClient, transport: FakeTransport) -> None:
+    transport.will_answer(502, "\ufeffproxy page")
+    with pytest.raises(BitgenError) as caught:
+        http.get("/x")
+    assert caught.value.code == "proxy page"
+
+
+@pytest.mark.parametrize(
+    ("body", "code"),
+    [
+        ("Hunter2Hunter2" * 6000 + " end", "[redacted] end"),
+        (" " * 70000 + "Hunter2Hunter2 end", "[redacted] end"),
+    ],
+)
+def test_a_body_that_the_redaction_shortens_is_read_further_never_cut_inside_a_secret(
+    http: HttpClient, transport: FakeTransport, body: str, code: str
+) -> None:
+    transport.will_answer(400, body)
+    with pytest.raises(BitgenError) as caught:
+        http.post("/x", {}, secrets=("Hunter2Hunter2",))
+    assert caught.value.code == code
+
+
+def test_a_page_of_several_megabytes_full_of_backslashes_is_read_in_its_head_only(
+    http: HttpClient, transport: FakeTransport
+) -> None:
+    started = time.monotonic()
+    transport.will_answer(502, "<p>C:\\Users\\x</p>" * 250000)
+    with pytest.raises(BitgenError) as caught:
+        http.post("/x", {}, secrets=("C:\\Users\\secret",))
+    assert caught.value.code == ("<p>C:\\Users\\x</p>" * 20)[:200]
+    assert time.monotonic() - started < 3
+
+
+_ALPHABET = "Zq7Xw2Lp0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"
+KEY = "".join(_ALPHABET[(i * 7) % 62] for i in range(1000))
+LONG = KEY * 5
+PASTED = (KEY * 4)[:3900]
+QUOTED = "tok_Zq7Xw2Lp" + '"' * 700
+
+
+def _times(text: str, times: int) -> str:
+    for _ in range(times):
+        text = json.dumps(text, ensure_ascii=False)
+    return text
+
+
+def _accents() -> str:
+    encoded = _php("é" * 100)
+    for _ in range(6):
+        encoded = _json(encoded)
+    return encoded
+
+
+@pytest.mark.parametrize(
+    ("body", "secrets", "code"),
+    [
+        (" " * (65536 + 12000 - 400) + KEY + " tail", [KEY], "[redacted] tail"),
+        (" " * (65536 + 12000 - 400) + "x" * 198 + KEY + " tail", [KEY], ("x" * 198 + "[redacted] tail")[:200]),
+        (KEY * 100, [KEY], "[redacted]"),
+        (json.dumps({"error": True, "message": KEY * 100}), [KEY], "[redacted]"),
+        (" " * 70000 + LONG + " tail", [LONG], "[redacted] tail"),
+        (PASTED + "😀" * 150 + "b" * 10000, [PASTED], "[redacted]" + "😀" * 150 + "b" * 40),
+        ("a" * 8_000_000, ["aaaaaaaa"], "[redacted]"),
+        ("a" * 2_000_000 + " end", ["aaaaaaaa"], "[redacted]"),  # past the widest window, nothing is read
+        ("a" * 262150 + " Hunter2Hunter2 " + "x" * 1000, ["aaaaaaaa", "Hunter2Hunter2", "z" * 100], "[redacted]"),
+        (" " * 2_000_000 + "\\x", ["Hunter2Hunter2"], "\\x"),
+    ],
+)
+def test_a_secret_at_the_edge_of_the_window_read_is_redacted_whole_and_the_window_is_bounded(
+    http: HttpClient, transport: FakeTransport, body: str, secrets: list[str], code: str
+) -> None:
+    started = time.monotonic()
+    transport.will_answer(400, body)
+    with pytest.raises(BitgenError) as caught:
+        http.post("/x", {}, secrets=tuple(secrets))
+    assert caught.value.code == code
+    assert time.monotonic() - started < 5
+
+
+@pytest.mark.parametrize(
+    ("body", "secret", "leak"),
+    [
+        (" " * 65304 + _times('Hunter2!""""""', 6), 'Hunter2!""""""', "Hunter2!"),
+        (_times(QUOTED, 7), QUOTED, "tok_Zq7Xw2Lp"),
+        (json.dumps({"error": True, "message": _times(QUOTED, 6)}), QUOTED, "tok_Zq7Xw2Lp"),
+        (" " * 70000 + _accents() + " tail", "é" * 100, "u00e9"),
+    ],
+)
+def test_a_secret_escaped_up_to_8_times_at_the_edge_of_the_window_never_shows(
+    http: HttpClient, transport: FakeTransport, body: str, secret: str, leak: str
+) -> None:
+    transport.will_answer(400, body)
+    with pytest.raises(BitgenError) as caught:
+        http.post("/x", {}, secrets=(secret,))
+    assert "[redacted]" in caught.value.code
+    assert leak not in caught.value.code, caught.value.code
+
+
+def _hex_quot(text: str) -> str:
+    """Escaped once more, `"` as `\\u0022`, as Symfony does"""
+    return "".join("\\u0022" if char == '"' else _json(char) for char in text)
+
+
+def _longest_echo(secret: str, first: Callable[[str], str]) -> str:
+    """An echo as long as a secret can be written: escaped 7 times, then once more the Symfony way"""
+    encoded = first(secret)
+    for _ in range(6):
+        encoded = _json(encoded)
+    return _hex_quot(encoded)
+
+
+@pytest.mark.parametrize(("secret", "first"), [("abcdefghij" + '"' * 16, _json), ("ab" + "é" * 30 + '"', _php)])
+def test_an_echo_that_starts_just_before_the_margin_of_the_window_and_ends_in_it_is_redacted_whole(
+    http: HttpClient, transport: FakeTransport, secret: str, first: Callable[[str], str]
+) -> None:
+    transport.will_answer(400, " " * 3896 + "x" * 199 + _longest_echo(secret, first) + "z" * 20000)
+    with pytest.raises(BitgenError) as caught:
+        http.post("/x", {}, secrets=(secret,))
+    assert caught.value.code == "x" * 199 + "["
+
+
+def test_a_broken_v4_error_with_a_message_of_millions_of_characters_is_read(
+    http: HttpClient, transport: FakeTransport
+) -> None:
+    started = time.monotonic()
+    transport.will_answer(400, '{"error":true,"message":"' + "a" * 12_000_000 + '"} trailing')
+    with pytest.raises(BitgenError) as caught:
+        http.get("/x")
+    assert caught.value.code == "a" * 200
+    assert time.monotonic() - started < 1
+    # the code of a v4 error is not trimmed: its spaces stay, as the API wrote them
+    transport.will_answer(400, json.dumps({"error": True, "message": " " * 300 + "x"}))
+    with pytest.raises(BitgenError) as caught:
+        http.get("/x")
+    assert caught.value.code == " " * 200
+    transport.will_answer(400, json.dumps({"error": True, "message": "\t" * 1100 + "x"}))
+    with pytest.raises(BitgenError) as caught:
+        http.post("/x", {}, secrets=("\t" * 8,))  # a secret made of blanks only, in the blanks that lead
+    assert caught.value.code == "[redacted]x"
+    transport.will_answer(400, json.dumps({"error": True, "message": "\n" * 30 + "invalid_amount"}))
+    with pytest.raises(BitgenError) as caught:
+        http.get("/x")
+    assert caught.value.code == "\n" * 30 + "invalid_amount"
+
+
+def test_the_reason_phrase_of_a_status_is_redacted_too(transport: FakeTransport) -> None:
+    keyed = HttpClient(transport, "org-uuid", "sk_live_0123456789abcdef", "https://api.example.test", 30.0, "ua")
+    transport.will_answer(502, "", reason="Bad sk_live_0123456789abcdef")
+    with pytest.raises(BitgenError) as caught:
+        keyed.get("/x")
+    assert caught.value.code == "Bad [redacted]"
+
+
+def test_only_the_spaces_of_json_are_trimmed(http: HttpClient, transport: FakeTransport) -> None:
+    for status in (400, 200):
+        transport.will_answer(status, "\u00a0abc\u00a0" if status == 400 else "\u00a0")
+        with pytest.raises(BitgenError) as caught:
+            http.get("/x")
+        assert caught.value.code == ("\u00a0abc\u00a0" if status == 400 else "\u00a0")
+
+
+def test_a_secret_shorter_than_8_characters_is_left_alone(http: HttpClient, transport: FakeTransport) -> None:
+    transport.will_answer(400, "refused 😀😀😀😀")
+    with pytest.raises(BitgenError) as caught:
+        http.post("/x", {}, secrets=("😀😀😀😀",))
+    assert caught.value.code == "refused 😀😀😀😀"
+
+
+@pytest.mark.parametrize(
+    ("body", "code"),
+    [
+        (
+            '{"error":true,"message":"required_index_missing::oldPassword","code":400}<br/>Warning',
+            "required_index_missing::oldPassword",
+        ),
+        ('\ufeff{"error":true,"message":"invalid_amount","code":416}', "invalid_amount"),
+        ('{"message":"foo"}', '{"message":"foo"}'),
+        ('{"error":true,"message":"say \\"hi\\"","code":400}junk', 'say "hi"'),
+        ('{"error":true,"message":"","code":400}', '{"error":true,"message":"","code":400}'),
+        ('{"error":true,"message":"bad\\x","code":400}<br/>', '{"error":true,"message":"bad\\x","code":400}<br/>'),
+    ],
+)
+def test_the_code_of_a_v4_error_is_read_whatever_its_letters_anything_else_stays_raw_text(
+    http: HttpClient, transport: FakeTransport, body: str, code: str
+) -> None:
+    transport.will_answer(400, body)
+    with pytest.raises(BitgenError) as caught:
+        http.get("/x")
+    assert caught.value.code == code
+
+
+def test_a_secret_echoed_as_sent_is_redacted_whole(http: HttpClient, transport: FakeTransport) -> None:
+    password = "motdepaésse-hors-du-secret/42<'&>suite-du-secret"
+    transport.will_answer(400, f"refused {password}")
+    with pytest.raises(BitgenError) as caught:
+        http.post("/x", {"password": password}, secrets=(password,))
+    assert caught.value.code == "refused [redacted]"

@@ -20,6 +20,17 @@ class ApikeyState(metaclass=ConstantsMeta):
     """Every value, in the order of the contract"""
 
 
+class ApikeyDuration(metaclass=ConstantsMeta):
+    """How long a new key is valid — `client.apikeys.create()`"""
+
+    ONE_MONTH: Final = "1month"
+    THREE_MONTHS: Final = "3month"
+    ONE_YEAR: Final = "1year"
+
+    VALUES: Final[tuple[str, ...]] = (ONE_MONTH, THREE_MONTHS, ONE_YEAR)
+    """Every value, in the order of the contract"""
+
+
 @dataclass(frozen=True, slots=True)
 class ApikeyHub:
     """The hub the organization of a key belongs to — `{ uuid, state, name, options }`"""
@@ -134,3 +145,20 @@ class ApikeyLog:
             status=_cast.integer(data, "status"),
             error=_cast.nullable_string(data, "error"),
         )
+
+
+@dataclass(frozen=True, slots=True)
+class CreatedApikey:
+    """A key just created (`client.apikeys.create()`) — the only time the API gives its secret. Its `repr()` shows
+    the name, never the secret."""
+
+    apiKey: str
+    """The secret of the key, to keep at once: the API stores only its hashes and never gives it again"""
+    name: str
+
+    def __repr__(self) -> str:
+        return f"CreatedApikey(apiKey='[redacted]', name={self.name!r})"
+
+    @classmethod
+    def from_dict(cls, data: Mapping[str, Any]) -> CreatedApikey:
+        return cls(apiKey=_cast.string(data, "apiKey"), name=_cast.string(data, "name"))

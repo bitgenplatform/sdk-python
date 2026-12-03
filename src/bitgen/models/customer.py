@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any, Final, TypedDict
 
 from bitgen._support.constants import ConstantsMeta
@@ -91,16 +91,50 @@ class Created:
 
 
 @dataclass(frozen=True, slots=True)
+class IdentityReview:
+    """A decision on a step, by the compliance of the organization or by the automatic check of the provider"""
+
+    action: str
+    """`validate`, `reject`, or `request`: the document is asked for again"""
+    reason: str | None
+    """Why — always given for `reject` and `request`"""
+    at: int
+    """Epoch seconds"""
+    by: str
+    """The uuid of the person who decided, or the name of the identity provider for an automatic check"""
+
+    @classmethod
+    def from_dict(cls, data: Mapping[str, Any]) -> IdentityReview:
+        return cls(
+            action=_cast.string(data, "action"),
+            reason=_cast.nullable_string(data, "reason"),
+            at=_cast.integer(data, "at"),
+            by=_cast.string(data, "by"),
+        )
+
+
+@dataclass(frozen=True, slots=True)
 class IdentityStep:
     """One step of an identity verification (`info`, `selfie`, `identity`, `residency` — `info`, `kbis`, `status`,
     `domiciliation`, `rbe`)"""
 
     status: str
+    """`CREATED`, `IN_PROGRESS` (asked for again), `PENDING` (sent, awaiting a decision), `VALIDATED` or `REJECTED`"""
     submittedAt: int | None
+    """Epoch seconds"""
+    selected: str | None = None
+    """Step `identity` only: `passport` or `id` — `IdentityDocumentType`"""
+    history: list[IdentityReview] = field(default_factory=list)
+    """The decisions taken on the step, oldest first — empty until the first one"""
 
     @classmethod
     def from_dict(cls, data: Mapping[str, Any]) -> IdentityStep:
-        return cls(status=_cast.string(data, "status"), submittedAt=_cast.nullable_int(data, "submittedAt"))
+        return cls(
+            status=_cast.string(data, "status"),
+            submittedAt=_cast.nullable_int(data, "submittedAt"),
+            selected=_cast.nullable_string(data, "selected"),
+            history=_cast.objects(data, "history", IdentityReview.from_dict),
+        )
 
 
 @dataclass(frozen=True, slots=True)

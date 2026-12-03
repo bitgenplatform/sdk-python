@@ -22,9 +22,9 @@ from bitgen.models.customer import UserRef
 
 
 class CustodyResource:
-    """Deposit addresses, balances, EUR value and on-chain withdrawals. Every method raises a `BitgenError` when the API
-    answers an error or no HTTP answer is received; an invalid argument raises a `ValueError` (or a `TypeError`) before
-    any request."""
+    """Deposit addresses, balances, EUR value and on-chain withdrawals; freezing a wallet and reconciling it with the
+    custodian are the compliance's, with a session. Every method raises a `BitgenError` when the API answers an error
+    or no HTTP answer is received; an invalid argument raises a `ValueError` (or a `TypeError`) before any request."""
 
     def __init__(self, http: HttpClient) -> None:
         self._http = http
@@ -71,6 +71,28 @@ class CustodyResource:
             }
         )
         return CustodyWithdrawal.from_dict(_cast.answer(self._http.put(f"/custody/{_user(user)}", body)))
+
+    def freeze(self, user: UserRef, asset: str | Asset | AssetRef) -> None:
+        """Freezes the wallet of a customer: nothing leaves it, and a deposit is held for the compliance. A session of
+        the compliance"""
+        self._adjust("freeze", user, asset)
+
+    def unfreeze(self, user: UserRef, asset: str | Asset | AssetRef) -> None:
+        """Unfreezes the wallet of a customer. A session of the compliance"""
+        self._adjust("unfreeze", user, asset)
+
+    def resync(self, user: UserRef, asset: str | Asset | AssetRef) -> None:
+        """Sets the balance of the wallet of a customer to what the custodian holds for it — the books follow the
+        custodian. A session of the compliance"""
+        self._adjust("resync", user, asset)
+
+    def dismiss(self, user: UserRef, asset: str | Asset | AssetRef) -> None:
+        """Acknowledges a surplus at the custodian, the balance untouched. A session of the compliance"""
+        self._adjust("dismiss", user, asset)
+
+    def _adjust(self, action: str, user: UserRef, asset: str | Asset | AssetRef) -> None:
+        self._http.require_session(f"client.custody.{action}()")
+        self._http.patch(f"/custody/{_user(user)}/{_asset(asset)}", {"action": action})
 
 
 def _user(user: UserRef) -> str:

@@ -7,14 +7,15 @@ from typing import Any
 from bitgen._http.client import HttpClient
 from bitgen._support import path, user_id, values
 from bitgen.models import _cast
+from bitgen.models.collaboration import Collaboration
 from bitgen.models.customer import Account, Created, Customer, Locale, Notifications, OrganizationCategory, UserRef
 from bitgen.page import Page
 
 
 class CustomerResource:
-    """Creation, listing, and the reading or update of an account. Every method raises a `BitgenError` when the API
-    answers an error or no HTTP answer is received; an invalid argument raises a `ValueError` (or a `TypeError`) before
-    any request."""
+    """Creation, listing, and the reading or update of an account; freezing an account and writing its address are
+    the compliance's, with a session. Every method raises a `BitgenError` when the API answers an error or no HTTP
+    answer is received; an invalid argument raises a `ValueError` (or a `TypeError`) before any request."""
 
     def __init__(self, http: HttpClient) -> None:
         self._http = http
@@ -106,6 +107,47 @@ class CustomerResource:
         )
         body = _compact({"action": action, "notifications": _notifications(notifications)})
         self._http.put(f"/account/{_user(user)}", body)
+
+    def freeze(self, user: UserRef) -> None:
+        """Freezes an account, by uuid: every session of it ends, and it stays blocked until `unfreeze()`. A session
+        of the compliance"""
+        self._http.require_session("client.customer.freeze()")
+        self._http.patch(f"/account/freeze/{_user(user)}")
+
+    def unfreeze(self, user: UserRef) -> None:
+        """Makes an account, by uuid, `ENABLED` — whatever its state, frozen or not: only unfreeze an account you
+        froze. A session of the compliance"""
+        self._http.require_session("client.customer.unfreeze()")
+        self._http.patch(f"/account/unfreeze/{_user(user)}")
+
+    def address(
+        self,
+        user: UserRef,
+        *,
+        address: str | None = None,
+        uuid: str | None = None,
+        main: str | None = None,
+        asDefault: bool | None = None,
+    ) -> None:
+        """The postal address of an account, in the three forms of `client.account.address()` — a session of the
+        compliance"""
+        self._http.require_session("client.customer.address()")
+        body = _compact(
+            {
+                "address": values.optional_string(address, "address"),
+                "uuid": values.optional_string(uuid, "uuid"),
+                "main": values.optional_string(main, "main"),
+                "asDefault": values.optional_bool(asDefault, "asDefault"),
+            }
+        )
+        self._http.put(f"/account/address/{_user(user)}", body)
+
+    def collaborations(self, user: UserRef, *, includeRevoked: bool | None = None) -> Page[Collaboration]:
+        """The links of an account, active ones — revoked ones with `includeRevoked`. Only the links to the
+        organizations the caller may read the people of are answered. Not paginated"""
+        query = {"includeRevoked": values.optional_bool(includeRevoked, "includeRevoked")}
+        answer = self._http.get(f"/account/{_user(user)}/collaborations", query)
+        return Page.from_dict(_cast.answer(answer), Collaboration.from_dict)
 
 
 def _user(user: UserRef) -> str:

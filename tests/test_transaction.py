@@ -8,6 +8,7 @@ from typing import Any
 import pytest
 
 from bitgen import Asset, BitgenError
+from bitgen._http.auth import SessionCredentials
 from bitgen._http.client import HttpClient
 from bitgen.models import (
     AssetRef,
@@ -72,6 +73,9 @@ TRANSACTION: dict[str, Any] = {
 }
 
 
+_SESSION_TAIL = r"needs a session: give a login and a password, or a token, in the configuration$"
+
+
 @pytest.fixture
 def transport() -> FakeTransport:
     return FakeTransport()
@@ -80,6 +84,16 @@ def transport() -> FakeTransport:
 @pytest.fixture
 def transaction(transport: FakeTransport) -> TransactionResource:
     return TransactionResource(HttpClient(transport, "org-uuid", "k", "https://api.test", 1.0, "ua"))
+
+
+@pytest.fixture
+def session(transport: FakeTransport) -> TransactionResource:
+    credentials: Any = SessionCredentials(None, None, False, "session-access-token")
+    return TransactionResource(HttpClient(transport, "org-uuid", credentials, "https://api.test", 1.0, "ua"))
+
+
+def sent(transport: FakeTransport) -> Any:
+    return json.loads(transport.last().body or b"")
 
 
 def test_list_sends_the_exact_query_and_maps_transactions(
@@ -256,3 +270,121 @@ def test_models_are_accepted_for_the_transaction_the_customer_and_the_asset(
     with pytest.raises(TypeError, match=r"^transaction must be a uuid string, or a Transaction model$"):
         transaction.get(tx.owner)  # type: ignore[arg-type]
     assert len(transport.requests) == sent
+
+
+@pytest.mark.parametrize("action", ["validate", "complete", "freeze", "escalate", "request"])
+def test_the_decisions_patch_the_transaction_with_their_action(
+    session: TransactionResource, transport: FakeTransport, action: str
+) -> None:
+    transport.will_answer(200, "[]")
+    getattr(session, action)("tx-1")
+    assert transport.last().method == "PATCH"
+    assert transport.last().url == "https://api.test/transaction/tx-1"
+    assert sent(transport) == {"action": action}
+    assert transport.last().headers["Authorization"] == "Bearer session-access-token"
+    transport.will_answer(200, "[]")
+    getattr(session, action)(Transaction.from_dict(TRANSACTION))
+    assert transport.last().url == f"https://api.test/transaction/{TRANSACTION['uuid']}"
+
+
+def test_fail_sends_the_refund_account_only_when_given(session: TransactionResource, transport: FakeTransport) -> None:
+    transport.will_answer(200, "[]")
+    session.fail("tx-1")
+    assert sent(transport) == {"action": "fail"}
+    transport.will_answer(200, "[]")
+    session.fail("tx-1", iban="FR7630006000011234567890189", bic="AGRIFRPP", bank="Crédit Agricole")
+    assert sent(transport) == {
+        "action": "fail",
+        "iban": "FR7630006000011234567890189",
+        "bic": "AGRIFRPP",
+        "bank": "Crédit Agricole",
+    }
+
+
+def test_seize_sends_a_bank_account_or_an_address(session: TransactionResource, transport: FakeTransport) -> None:
+    transport.will_answer(200, "[]")
+    session.seize("tx-1", iban="FR7630006000011234567890189", beneficiary="Trésor public", reference="SAISIE-2026-12")
+    assert sent(transport) == {
+        "action": "seize",
+        "iban": "FR7630006000011234567890189",
+        "beneficiary": "Trésor public",
+        "reference": "SAISIE-2026-12",
+    }
+    transport.will_answer(200, "[]")
+    session.seize("tx-1", iban="I", beneficiary="B", reference="R", bic="AGRIFRPP", bank="CA")
+    assert sent(transport) == {
+        "action": "seize",
+        "iban": "I",
+        "beneficiary": "B",
+        "reference": "R",
+        "bic": "AGRIFRPP",
+        "bank": "CA",
+    }
+    transport.will_answer(200, "[]")
+    session.seize("tx-1", address="rAddress", tag="42")
+    assert sent(transport) == {"action": "seize", "address": "rAddress", "tag": "42"}
+
+
+@pytest.mark.parametrize("action", ["validate", "complete", "freeze", "fail", "escalate", "request"])
+def test_the_decisions_need_a_session(transaction: TransactionResource, transport: FakeTransport, action: str) -> None:
+    with pytest.raises(
+        ValueError,
+        match=rf"^client\.transaction\.{action}\(\) " + _SESSION_TAIL,
+    ):
+        getattr(transaction, action)("tx-1")
+    assert transport.requests == []
+
+
+@pytest.mark.parametrize(
+    ("error", "message", "call"),
+    [
+        (ValueError, "never both", lambda session: session.seize("tx-1")),
+        (
+            ValueError,
+            "never both",
+            lambda session: session.seize("tx-1", iban="I", beneficiary="B", reference="R", address="A"),
+        ),
+        (ValueError, "never both", lambda session: session.seize("tx-1", bic="X", tag="T")),
+        (
+            TypeError,
+            "reference must be a non-empty string",
+            lambda session: session.seize("tx-1", iban="I", beneficiary="B"),
+        ),
+        (
+            ValueError,
+            "iban must be a non-empty string",
+            lambda session: session.seize("tx-1", iban=" ", beneficiary="B", reference="R"),
+        ),
+        (TypeError, "address must be a non-empty string", lambda session: session.seize("tx-1", tag="42")),
+        (TypeError, "bic must be a string", lambda session: session.fail("tx-1", bic=5)),
+        (ValueError, "transaction must be", lambda session: session.validate("")),
+    ],
+)
+def test_a_bad_destination_or_refund_is_refused_before_any_request(
+    session: TransactionResource, transport: FakeTransport, error: type[Exception], message: str, call: Any
+) -> None:
+    with pytest.raises(error, match=message):
+        call(session)
+    assert transport.requests == []
+
+
+@pytest.mark.parametrize(
+    ("status", "code"),
+    [
+        (400, "invalid_transaction_action"),
+        (403, "not_compliance"),
+        (404, "unknown_transaction"),
+        (409, "transaction_already_decided"),
+        (409, "transaction_already_escalated"),
+        (422, "invalid_transition"),
+        (422, "transaction_no_compliance_admin_available"),
+        (422, "invalid_iban"),
+    ],
+)
+def test_the_decision_errors_become_bitgen_errors(
+    session: TransactionResource, transport: FakeTransport, status: int, code: str
+) -> None:
+    transport.will_answer(status, json.dumps({"error": True, "message": code, "code": status}))
+    with pytest.raises(BitgenError) as caught:
+        session.validate("tx-1")
+    assert (caught.value.status, caught.value.code) == (status, code)

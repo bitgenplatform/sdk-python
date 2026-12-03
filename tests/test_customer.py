@@ -9,6 +9,7 @@ from typing import Any
 import pytest
 
 from bitgen import BitgenError
+from bitgen._http.auth import SessionCredentials
 from bitgen._http.client import HttpClient
 from bitgen.models import (
     Account,
@@ -25,6 +26,7 @@ from bitgen.models import (
 )
 from bitgen.resources.customer import CustomerResource
 from tests.fake_transport import FakeTransport
+from tests.test_account import COLLABORATION
 from tests.test_user_id import USER_MESSAGE
 
 # A realistic KYC identity file (contract § 4)
@@ -154,6 +156,12 @@ def transport() -> FakeTransport:
 @pytest.fixture
 def customer(transport: FakeTransport) -> CustomerResource:
     return CustomerResource(HttpClient(transport, "org-uuid", "k", "https://api.test", 1.0, "ua"))
+
+
+@pytest.fixture
+def session(transport: FakeTransport) -> CustomerResource:
+    credentials: Any = SessionCredentials(None, None, False, "session-access-token")
+    return CustomerResource(HttpClient(transport, "org-uuid", credentials, "https://api.test", 1.0, "ua"))
 
 
 def last_body(transport: FakeTransport) -> Any:
@@ -391,3 +399,100 @@ def test_a_model_carrying_the_customer_uuid_is_accepted_and_any_other_object_is_
     with pytest.raises(TypeError):
         customer.get({"uuid": "c-1"})  # type: ignore[arg-type]
     assert len(transport.requests) == sent
+
+
+@pytest.mark.parametrize("action", ["freeze", "unfreeze"])
+def test_freeze_and_unfreeze_patch_the_account_without_a_body(
+    session: CustomerResource, transport: FakeTransport, action: str
+) -> None:
+    transport.will_answer(200, "[]")
+    assert getattr(session, action)("c-1") is None
+    assert transport.last().method == "PATCH"
+    assert transport.last().url == f"https://api.test/account/{action}/c-1"
+    assert transport.last().body is None
+    assert transport.last().headers["Authorization"] == "Bearer session-access-token"
+    transport.will_answer(200, "[]")
+    getattr(session, action)(Customer.from_dict(CUSTOMER))
+    assert transport.last().url == f"https://api.test/account/{action}/c-1"
+
+
+def test_address_puts_the_fields_given(session: CustomerResource, transport: FakeTransport) -> None:
+    transport.will_answer(200, "[]")
+    session.address("c-1", address="35 rue du Bac, 75007 Paris")
+    assert transport.last().method == "PUT"
+    assert transport.last().url == "https://api.test/account/address/c-1"
+    assert last_body(transport) == {"address": "35 rue du Bac, 75007 Paris"}
+    transport.will_answer(200, "[]")
+    session.address("c-1", address="1 rue de Paris", uuid="ad-1", asDefault=False)
+    assert last_body(transport) == {"address": "1 rue de Paris", "uuid": "ad-1", "asDefault": False}
+    transport.will_answer(200, "[]")
+    session.address("c-1", main="ad-1")
+    assert last_body(transport) == {"main": "ad-1"}
+
+
+def test_collaborations_read_the_links_of_an_account_with_a_key_or_a_session(
+    customer: CustomerResource, session: CustomerResource, transport: FakeTransport
+) -> None:
+    transport.will_answer(200, json.dumps({"count": 1, "items": [COLLABORATION]}))
+    page = customer.collaborations("c-1")
+    assert transport.last().method == "GET"
+    assert transport.last().url == "https://api.test/account/c-1/collaborations"
+    assert page.count == 1
+    assert page.items[0].uuid == "collab-uuid"
+    assert page.items[0].roles == ["ROLE_OWNER"]
+    assert page.items[0].organization.name == "ACME"
+    transport.will_answer(200, json.dumps({"count": 0, "items": []}))
+    session.collaborations("john+test@doe.com", includeRevoked=True)
+    assert transport.last().url == "https://api.test/account/john%2Btest%40doe.com/collaborations?includeRevoked=true"
+
+
+@pytest.mark.parametrize(
+    ("name", "call"),
+    [
+        ("freeze", lambda customer: customer.freeze("c-1")),
+        ("unfreeze", lambda customer: customer.unfreeze("c-1")),
+        ("address", lambda customer: customer.address("c-1", address="x")),
+    ],
+)
+def test_the_compliance_calls_need_a_session(
+    customer: CustomerResource, transport: FakeTransport, name: str, call: Any
+) -> None:
+    message = rf"^client\.customer\.{name}\(\) needs a session: give a login and a password, or a token, in the "
+    message += "configuration$"
+    with pytest.raises(ValueError, match=message):
+        call(customer)
+    assert transport.requests == []
+
+
+@pytest.mark.parametrize("bad", ["", "..", Created("")])
+def test_the_compliance_calls_refuse_a_bad_user_before_any_request(
+    customer: CustomerResource, session: CustomerResource, transport: FakeTransport, bad: Any
+) -> None:
+    for call in (
+        lambda: session.freeze(bad),
+        lambda: session.address(bad, main="a"),
+        lambda: customer.collaborations(bad),
+    ):
+        with pytest.raises(ValueError):
+            call()
+    assert transport.requests == []
+
+
+@pytest.mark.parametrize(
+    ("status", "code", "call"),
+    [
+        (403, "forbidden_account_freeze", lambda session: session.freeze("c-1")),
+        (403, "cannot_target_self", lambda session: session.unfreeze("c-1")),
+        (403, "not_compliance", lambda session: session.address("c-1", address="x")),
+        (417, "missing_address_identifier", lambda session: session.address("c-1")),
+        (404, "unknown_address", lambda session: session.address("c-1", main="ad-9")),
+        (422, "invalid_include_revoked", lambda session: session.collaborations("c-1", includeRevoked=True)),
+    ],
+)
+def test_the_compliance_errors_become_bitgen_errors(
+    session: CustomerResource, transport: FakeTransport, status: int, code: str, call: Any
+) -> None:
+    transport.will_answer(status, json.dumps({"error": True, "message": code, "code": status}))
+    with pytest.raises(BitgenError) as caught:
+        call(session)
+    assert (caught.value.status, caught.value.code) == (status, code)

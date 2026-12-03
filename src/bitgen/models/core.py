@@ -90,6 +90,38 @@ class CoreConfigField:
 
 
 @dataclass(frozen=True, slots=True)
+class CoreSettingField:
+    """One field of the configuration of an organization — a `password` field is read as `***`"""
+
+    name: str
+    """The key of the field, as the connector of the catalogue names it"""
+    data: CoreConfigData
+
+    @classmethod
+    def from_dict(cls, data: Mapping[str, Any]) -> CoreSettingField:
+        return cls(name=_cast.string(data, "name"), data=CoreConfigData.from_dict(_cast.obj(data, "data")))
+
+
+@dataclass(frozen=True, slots=True)
+class CoreSetting:
+    """The connector an organization uses for one type, and its configuration"""
+
+    enabled: bool
+    provider: str | None
+    """The `name` of a connector of the catalogue — `None` for `STAKING`, which takes its providers by asset"""
+    config: list[CoreSettingField]
+    """The fields of the connector, with the values of the organization"""
+
+    @classmethod
+    def from_dict(cls, data: Mapping[str, Any]) -> CoreSetting:
+        return cls(
+            enabled=_cast.boolean(data, "enabled"),
+            provider=_cast.nullable_string(data, "provider"),
+            config=_cast.objects(data, "config", CoreSettingField.from_dict),
+        )
+
+
+@dataclass(frozen=True, slots=True)
 class Core:
     """A connector of the platform: a bank (`RAMP`), an exchange (`TRADING`), a custodian (`CUSTODY`), a staking
     provider (`STAKING`), an identity (`IDENTITY`) or anti-money-laundering (`AML`) service"""
