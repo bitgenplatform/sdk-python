@@ -1109,8 +1109,14 @@ class DocsHandler(QuietHandler):
         elif method == "GET" and segments == ["customer"]:
             self._answer(200, {"count": 1, "items": [CUSTOMER]})
         elif method in {"POST", "PATCH"} and segments == ["account", "login"]:
-            # A sign-in: the account of the user with the session the SDK then carries
-            self._answer(202, {**ACCOUNT, "session": SESSION})
+            # A sign-in: the account of the user with the session the SDK then carries, and their organizations — the
+            # one the examples work in, and an invitation awaiting an answer
+            working = {
+                **ME["organizations"][0],
+                "collaboration": {**COLLABORATION_LINK, "state": "ENABLED", "invitation": None},
+            }
+            invited = {**ME["organizations"][0], "uuid": "ANOTHER_ORGANIZATION_SCOPE", "name": "Globex"}
+            self._answer(202, {**ACCOUNT, "organizations": [working, invited], "session": SESSION})
         elif (method == "DELETE" and segments == ["account", "login", "logout"]) or (
             method in {"POST", "PATCH"} and segments == ["account", "security", "password"]
         ):

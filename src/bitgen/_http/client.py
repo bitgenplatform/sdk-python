@@ -20,20 +20,27 @@ Query = Mapping[str, str | int | float | bool | None]
 """Query string entries — `None` entries are skipped, booleans travel as `true` / `false`"""
 
 
+_NO_SCOPE = (
+    "This call needs a scope: call client.useScope() with one of the organizations of the session, "
+    "or give scope to the constructor"
+)
+"""A call of a session client made before an organization was chosen"""
+
+
 class HttpClient:
-    """`scope` is the organization uuid of the key — resources use it where the API expects the organization."""
+    """`scope` is the organization uuid the requests carry — `None` for a session client until it is given one."""
 
     def __init__(
         self,
         transport: Transport,
-        scope: str,
+        scope: str | None,
         credentials: str | Credentials,
         baseUrl: str,
         timeout: float,
         userAgent: str,
     ) -> None:
         self._transport = transport
-        self.scope = scope
+        self._scope = scope
         self._credentials: Credentials = ApiKeyCredentials(credentials) if isinstance(credentials, str) else credentials
         self._credentials.attach(self)
         self._baseUrl = baseUrl
@@ -42,12 +49,21 @@ class HttpClient:
             "Content-Type": "application/json",
             "Accept": "application/json",
             "User-Agent": userAgent,
-            "BITGEN-Scope": scope,
         }
+        if scope is not None:
+            self._headers["BITGEN-Scope"] = scope
+
+    @property
+    def scope(self) -> str:
+        """Organization uuid the requests carry — resources use it where the API expects the organization. Read
+        without one, it refuses the call before any request."""
+        if self._scope is None:
+            raise ValueError(_NO_SCOPE)
+        return self._scope
 
     def useScope(self, scope: str) -> None:
         """Work in another organization from now on, the credentials staying as they are"""
-        self.scope = scope
+        self._scope = scope
         self._headers["BITGEN-Scope"] = scope
 
     def session(self) -> SessionCredentials:
@@ -84,11 +100,16 @@ class HttpClient:
         query: Query | None = None,
         body: object = None,
         secrets: tuple[str, ...] = (),
+        unscoped: bool = False,
     ) -> Any:
         """Authenticates the request and sends it, once more when the API refused the session it carried. Returns the
         decoded JSON answer — `None` on `204` or an empty body. Anything outside 2xx, a 2xx that is not JSON, or no
         HTTP answer at all → `BitgenError`. `secrets` are values this call carries that must never appear in an
-        error — a password given as an argument."""
+        error — a password given as an argument. `unscoped` lets the call go without a scope — the API reads none
+        for it."""
+        # Refused before the session is opened: no request at all leaves without the organization the call needs
+        if not unscoped and self._scope is None:
+            raise ValueError(_NO_SCOPE)
         auth = self._credentials.headers()
         try:
             return self.send(method, path, query, body, auth, secrets)

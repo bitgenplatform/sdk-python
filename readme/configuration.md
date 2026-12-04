@@ -15,7 +15,7 @@ client = BitgenClient(
 
 ## Credentials
 
-`scope` is always given: the uuid of your organization. It travels as the `BITGEN-Scope` header, and it is the organization the SDK uses wherever the API expects yours. With a key, the API checks it is the organization that owns the key and refuses the call otherwise; with a session, it says which of the organizations the user collaborates in the call is made in. To work in another one, `client.useScope()` ([Scope](#scope)).
+`scope` is the uuid of your organization. It travels as the `BITGEN-Scope` header, and it is the organization the SDK uses wherever the API expects yours. With a key it is always given, and the API checks it is the organization that owns the key, refusing the call otherwise. With a session it says which of the organizations the user collaborates in the call is made in, and it may come later: the user signs in first, and the application chooses among the organizations of the session ([Scope](#scope)).
 
 What authenticates the calls comes in **exactly one** of three ways:
 
@@ -31,18 +31,19 @@ A missing key, an unknown, revoked or expired key, or a `scope` that is not the 
 
 ## Session
 
-With `login` and `password`, the SDK signs in on the first call, carries the token of the session on every request as `Authorization: Bearer`, and signs in again when the session has run out. A session lasts an hour, or a week with `remember=True`.
+With `login` and `password`, the SDK signs in on `client.auth.login()` — or on the first call, once an organization is chosen —, carries the token of the session on every request as `Authorization: Bearer`, and signs in again when the session has run out. A session lasts an hour, or a week with `remember=True`.
 
 ```python
 from bitgen import BitgenClient
 
 client = BitgenClient(
-    scope="YOUR_ORGANIZATION_SCOPE",
     login="user@example.com",
     password="THEIR_PASSWORD",
     remember=True,  # a week instead of an hour, default False
 )
 ```
+
+Signing in answers the organizations of the user, and the application gives the one it chooses to `client.useScope()` ([Sign in](resource/auth.md#methods)).
 
 A client shared between threads opens **one** session, not one per thread: signing in, renewing and signing out are serialized, the threads that waited carrying the session the first of them obtained.
 
@@ -52,7 +53,7 @@ The rights of the calls are then those the user holds, not those of a key, and t
 
 ## Session already open
 
-`token` is a session token already obtained — from `client.auth.session()` of another client, or from a sign-in made elsewhere. The SDK sends it as is and never signs in: when the API refuses it, the call fails with `401 token_missmatch` ([Sign in › Errors](resource/auth.md#errors)), as the SDK has no password to open another session with.
+`token` is a session token already obtained — from `client.auth.session()` of another client, or from a sign-in made elsewhere. The SDK sends it as is and never signs in: when the API refuses it, the call fails with `401 token_missmatch` ([Sign in › Errors](resource/auth.md#errors)), as the SDK has no password to open another session with. Keep the organization chosen with the token and give it as `scope`; without it, `client.account.get()` reads the organizations to choose from again.
 
 ```python
 from bitgen import BitgenClient
@@ -65,7 +66,9 @@ client = BitgenClient(
 
 ## Scope
 
-`client.useScope()` moves the following calls to another organization — the credentials stay as they are. For a user who belongs to several, it is how one client serves them all; for a key, the organization is the key's own and `useScope` only leads to refusals.
+With a key, `scope` is the organization of the key and is given to the constructor. With a session it may come later: signing in answers the organizations of the user — `organizations` of the session ([Sign in](resource/auth.md#login)) —, the application chooses one, the only one or the one the person picks, and gives it with `client.useScope()`. Until then, a call that works in an organization raises a `ValueError` before any request is sent, the sign-in included. These go without: `client.auth` — signing in, the second factor, signing out —, `client.account.get()`, and the public calls of [Your account](resource/account.md) — a forgotten password, signing up, an activation.
+
+`client.useScope()` also moves the following calls to another organization — the credentials stay as they are. For a user who belongs to several, it is how one client serves them all; for a key, the organization is the key's own and `useScope` only leads to refusals.
 
 ```python
 client.useScope("ANOTHER_ORGANIZATION_SCOPE")
@@ -106,17 +109,17 @@ client = BitgenClient(
 
 ## Requests
 
-Every request carries the headers `BITGEN-Scope`, `Content-Type: application/json`, `Accept: application/json`, `User-Agent: bitgen-sdk-python/<version>` — where `<version>` is the installed version of the SDK — and the one that authenticates it: `Api-key` with a key, `Authorization: Bearer` with a session. A call that answers `401` while a session is carried is sent **once more**, with a session opened again — and once only; with a key, or with a `token` the SDK cannot renew, the `401` surfaces as it is. A call that answers `401` was refused at the entry of the route, before anything was done: sending it again cannot repeat an operation. TLS certificates are verified against the certificates of the system — or against those named by the `SSL_CERT_FILE` / `SSL_CERT_DIR` environment variables of OpenSSL, for a private certificate authority. Redirects are never followed. The SDK connects directly: it does not read the proxy variables of the environment.
+Every request carries the headers `BITGEN-Scope` — once a scope is given —, `Content-Type: application/json`, `Accept: application/json`, `User-Agent: bitgen-sdk-python/<version>` — where `<version>` is the installed version of the SDK — and the one that authenticates it: `Api-key` with a key, `Authorization: Bearer` with a session. A call that answers `401` while a session is carried is sent **once more**, with a session opened again — and once only; with a key, or with a `token` the SDK cannot renew, the `401` surfaces as it is. A call that answers `401` was refused at the entry of the route, before anything was done: sending it again cannot repeat an operation. TLS certificates are verified against the certificates of the system — or against those named by the `SSL_CERT_FILE` / `SSL_CERT_DIR` environment variables of OpenSSL, for a private certificate authority. Redirects are never followed. The SDK connects directly: it does not read the proxy variables of the environment.
 
 ## Validation
 
-An invalid configuration raises a `ValueError` from the constructor — or a `TypeError` when an argument has the wrong type — before any request is sent: no credentials or more than one way of them, empty `scope`, `apiKey` or `token` (or one that is not printable ASCII), empty `login` or `password`, `env` that is not one of `Env.VALUES`, `host` that is not a bare hostname, `port` outside 1–65535, `timeout` that is not a number of seconds between `0` and `2147483`. The values of `scope`, `apiKey`, `token`, `env` and `host` never appear in the message. Every other invalid argument is refused the same way, by the method that receives it ([Invalid arguments](errors.md#invalid-arguments)).
+An invalid configuration raises a `ValueError` from the constructor — or a `TypeError` when an argument has the wrong type — before any request is sent: no credentials or more than one way of them, a key without `scope`, empty `scope`, `apiKey` or `token` (or one that is not printable ASCII), empty `login` or `password`, `env` that is not one of `Env.VALUES`, `host` that is not a bare hostname, `port` outside 1–65535, `timeout` that is not a number of seconds between `0` and `2147483`. The values of `scope`, `apiKey`, `token`, `env` and `host` never appear in the message. Every other invalid argument is refused the same way, by the method that receives it ([Invalid arguments](errors.md#invalid-arguments)).
 
 ## Options
 
 | Argument | Type | Default | Description |
 |---|---|---|---|
-| `scope` | `str` | — | Organization uuid |
+| `scope` | `str \| None` | `None` | Organization uuid — required with `apiKey`; with a session, it may be given later by `client.useScope()` ([Scope](#scope)) |
 | `apiKey` | `str \| None` | `None` | API key — exclusive with `login` / `password` and with `token` |
 | `login` | `str \| None` | `None` | Email of the user to sign in as, with `password` |
 | `password` | `str \| None` | `None` | Their password |

@@ -47,7 +47,8 @@ def server() -> Iterator[Server]:
 def prelude(port: int, doc: Path) -> str:
     """What every example can take for granted: `client` pointed at the documentation server (an example that builds
     its own client simply reassigns it) and `customer`, the `Created` of a customer. The page on signing in documents
-    `client.auth`, which needs a session: its examples get a client that signs in."""
+    `client.auth`, which needs a session: its examples get a client that signs in, with no scope — they sign in and
+    choose the organization."""
     session = {
         "readme/resource/auth.md",
         "readme/resource/account.md",
@@ -68,10 +69,11 @@ def prelude(port: int, doc: Path) -> str:
     credentials = (
         'login="user@example.com", password="THEIR_PASSWORD"' if page(doc) in session else 'apiKey="YOUR_API_KEY"'
     )
+    scope = "" if page(doc) == "readme/resource/auth.md" else 'scope="YOUR_ORGANIZATION_SCOPE", '
     return (
         "from bitgen import BitgenClient\n"
         "from bitgen.models import Created\n"
-        f'client = BitgenClient(scope="YOUR_ORGANIZATION_SCOPE", {credentials}, '
+        f"client = BitgenClient({scope}{credentials}, "
         f'host="127.0.0.1", port={port}, isSsl=False)\n'
         'customer = Created("CUSTOMER_UUID")\n'
     )

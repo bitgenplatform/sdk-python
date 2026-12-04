@@ -31,7 +31,7 @@ Models of this resource, importable from `bitgen.models`: `Me`, `MeClient`, `MeT
 client.account.get() -> Me
 ```
 
-The richest answer the API gives about a person, and the only one that carries their organizations, their security and their session — reading the account of someone else answers less ([Customers](customer.md#get)).
+The richest answer the API gives about a person, and the only one that carries their organizations, their security and their session — reading the account of someone else answers less ([Customers](customer.md#get)). It goes with or without a scope: it is where a client carrying a `token` finds the organizations to choose from ([Scope](../configuration.md#scope)).
 
 ```python
 me = client.account.get()
@@ -244,7 +244,7 @@ client.account.activate(*, code: str | None = None, hash: str | None = None, uui
 
 **No credentials are sent.** Two forms: an account that signed up on its own activates with its `code`, and an account an organization created sets its password with `uuid`, `hash` and `password`. Activating also accepts the invitation of the organization that created the account, if there was one.
 
-The answer is the session the API opened — carry it with `client.auth.use()` — or `None` when BITGEN only confirmed the account, which happens for an account that may not sign in.
+The answer is the session the API opened — carry it with `client.auth.use()` — or `None` when BITGEN only confirmed the account, which happens for an account that may not sign in. That session carries the `organizations` of the account, as a sign-in does ([Sign in](auth.md#login)). Like the other public calls, it goes without a scope.
 
 ```python
 session = client.account.activate(code="CODE_FROM_THE_EMAIL")

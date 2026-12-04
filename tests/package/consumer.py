@@ -382,6 +382,10 @@ def own_account_and_people() -> None:
     signed_up: Created = client.account.register("jean@valjean.fr", "THEIR_PASSWORD", locale=Locale.FR)
     opened: AuthSession | None = client.account.activate(code="CODE")
     carried: AuthSession = client.auth.use(opened.token if opened else "A_SESSION_TOKEN")
+    # a session signs in without a scope, and the application chooses among the organizations of the sign-in
+    choosing = BitgenClient(login="jean@valjean.fr", password="THEIR_PASSWORD")
+    offered: list[UserOrganization] = choosing.auth.login().organizations or []
+    choosing.useScope(offered[0].uuid)
 
     organization: Organization = client.organization.get()
     listed: Page[OrganizationListItem] = client.organization.list(limit=50, includeClosed=True)

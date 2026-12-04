@@ -1,3 +1,14 @@
+## [1.2.2] - 2026-12-04
+
+### Added
+- `AuthSession.organizations`: the organizations of the user, answered by `login()`, `tfa()` and `client.account.activate()`, kept by `session()`
+
+### Changed
+- `scope` may be left out with a session: the user signs in, then `client.useScope()` gives the organization chosen
+- Without a scope, a call that needs one is refused with a `ValueError` before any request; signing in, signing out, `client.account.get()` and the public calls of the account go without
+- `client.account.get()` goes with or without a scope
+- Documentation: [Sign in](readme/resource/auth.md) shows how to choose the organization, and its diagram the step
+
 ## [1.2.1] - 2026-12-03
 
 ### Changed

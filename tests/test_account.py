@@ -164,6 +164,13 @@ def account(transport: FakeTransport) -> AccountResource:
 
 
 @pytest.fixture
+def unscoped(transport: FakeTransport) -> AccountResource:
+    """A resource on a client that carries a session opened with a token, and no scope chosen yet"""
+    credentials = SessionCredentials(None, None, False, TOKEN)
+    return AccountResource(HttpClient(transport, None, credentials, "https://api.test", 1.0, "ua"))
+
+
+@pytest.fixture
 def keyed(transport: FakeTransport) -> AccountResource:
     """A resource on a client that carries an API key"""
     return AccountResource(HttpClient(transport, "org-uuid", "a-long-api-key", "https://api.test", 1.0, "ua"))
@@ -418,6 +425,7 @@ def test_the_public_calls_send_no_credentials(keyed: AccountResource, transport:
 def test_activate_answers_the_session_the_api_opened_or_none(keyed: AccountResource, transport: FakeTransport) -> None:
     opened = {
         "uuid": "user-uuid",
+        "organizations": ME["organizations"],
         "session": {
             "accessToken": TOKEN,
             "sessionStartAt": 1796154520,
@@ -436,6 +444,8 @@ def test_activate_answers_the_session_the_api_opened_or_none(keyed: AccountResou
     assert session.token == TOKEN
     assert session.endAt == 1796158120
     assert session.isTfaRequired is False
+    # the activation opens a session as a sign-in does: the organizations to choose from come with it
+    assert [organization.uuid for organization in session.organizations or []] == ["org-uuid"]
 
     # an account that may not sign in is only confirmed: no session to carry
     transport.will_answer(202, json.dumps({"uuid": "user-uuid"}))
@@ -474,3 +484,44 @@ def test_errors_surface_as_bitgen_error(
         account.get()
     assert raised.value.status == status
     assert raised.value.code == code
+
+
+def test_without_a_scope_get_reads_the_organizations_and_the_public_calls_go_through(
+    unscoped: AccountResource, account: AccountResource, transport: FakeTransport
+) -> None:
+    transport.will_answer(200, json.dumps(ME))
+    transport.will_answer(202, "[]")
+    transport.will_answer(202, "[]")
+    transport.will_answer(201, json.dumps({"uuid": "user-uuid"}))
+    transport.will_answer(202, json.dumps({"uuid": "user-uuid", "session": ME["session"]}))
+
+    assert unscoped.get().organizations[0].uuid == "org-uuid"
+    unscoped.requestPasswordReset("user@example.com")
+    unscoped.resetPassword("reset-code", NEW_PASSWORD)
+    unscoped.register("user@example.com", NEW_PASSWORD)
+    activated = unscoped.activate(uuid="user-uuid", hash="a-hash", password=NEW_PASSWORD)
+    assert activated is not None and activated.token == TOKEN
+
+    assert [f"{request.method} {request.url}" for request in transport.requests] == [
+        "GET https://api.test/account",
+        "POST https://api.test/account/security/password",
+        "PATCH https://api.test/account/security/password",
+        "POST https://api.test/account/register",
+        "PATCH https://api.test/account/register",
+    ]
+    assert all("BITGEN-Scope" not in request.headers for request in transport.requests)
+
+    # what needs an organization is refused before any request
+    with pytest.raises(ValueError, match=r"^This call needs a scope"):
+        unscoped.collaborations()
+    assert len(transport.requests) == 5
+
+    # with a scope it goes too, and carries it
+    transport.will_answer(200, json.dumps(ME))
+    account.get()
+    assert transport.last().headers["BITGEN-Scope"] == "org-uuid"
+
+
+def test_get_reads_null_organizations_as_an_empty_list(unscoped: AccountResource, transport: FakeTransport) -> None:
+    transport.will_answer(200, json.dumps({**ME, "organizations": None}))
+    assert unscoped.get().organizations == []

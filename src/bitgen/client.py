@@ -48,7 +48,7 @@ class BitgenClient:
 
     ```python
     client = BitgenClient(scope="YOUR_ORGANIZATION_SCOPE", apiKey="YOUR_API_KEY", env=Env.SANDBOX)
-    client = BitgenClient(scope="YOUR_ORGANIZATION_SCOPE", login="user@example.com", password="THEIR_PASSWORD")
+    client = BitgenClient(login="user@example.com", password="THEIR_PASSWORD")  # the scope is chosen after signing in
     ```
     """
 
@@ -104,7 +104,7 @@ class BitgenClient:
     def __init__(
         self,
         *,
-        scope: str,
+        scope: str | None = None,
         apiKey: str | None = None,
         env: str = Env.PRODUCTION,
         host: str | None = None,
@@ -118,7 +118,8 @@ class BitgenClient:
     ) -> None:
         """Exactly one way to authenticate: `apiKey`, `login` with `password`, or `token`.
 
-        :param scope: uuid of the organization the calls are made in (`BITGEN-Scope` header)
+        :param scope: uuid of the organization the calls are made in (`BITGEN-Scope` header) — required with `apiKey`;
+            a session may sign in without it and be given it by `useScope()`
         :param apiKey: the raw key of a machine integration (`Api-key` header)
         :param env: target environment, one of the `Env` constants — `Env.PRODUCTION` by default
         :param host: custom hostname (bare: no scheme, port or path), used instead of `env`
@@ -130,7 +131,9 @@ class BitgenClient:
         :param token: token of a session already open, sent as is and never renewed
         :param remember: with `login` / `password`: a session of a week instead of an hour
         """
-        _require_header_value(scope, "scope")
+        # A key always names its organization; a session may choose it after signing in
+        if scope is not None or apiKey is not None:
+            _require_header_value("" if scope is None else scope, "scope")
         self._http = HttpClient(
             HttpTransport(),
             scope,
@@ -166,8 +169,8 @@ class BitgenClient:
         self.hub = HubResource(self._http)
 
     def useScope(self, scope: str) -> None:
-        """Work in another organization from now on — its uuid replaces the `scope` of the configuration, the
-        credentials stay"""
+        """Work in this organization from now on — its uuid replaces the `scope` of the configuration, the credentials
+        stay. With a session, it is how the organization chosen among the `organizations` of the sign-in is given."""
         _require_header_value(scope, "scope")
         self._http.useScope(scope)
 

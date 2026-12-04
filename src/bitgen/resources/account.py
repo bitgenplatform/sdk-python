@@ -29,9 +29,10 @@ class AccountResource:
         self._http = http
 
     def get(self) -> Me:
-        """The whole account: identity file, organizations with their links, settings, security, session in use"""
+        """The whole account: identity file, organizations with their links, settings, security, session in use. Goes
+        with or without a scope: it is where a session carried from a token finds the organizations to choose from."""
         self._http.require_session("client.account.get()")
-        return Me.from_dict(_cast.answer(self._http.get("/account")))
+        return Me.from_dict(_cast.answer(self._http.request("GET", "/account", unscoped=True)))
 
     def update(
         self,

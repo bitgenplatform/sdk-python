@@ -15,20 +15,36 @@ from bitgen import VERSION, BitgenClient, BitgenError, UnexpectedAnswerError
 from bitgen._http.auth import LOGIN_PATH, SessionCredentials
 from bitgen._http.client import HttpClient
 from bitgen._http.transport import Response, TransportError
+from bitgen.resources.apikeys import ApikeysResource
 from bitgen.resources.auth import AuthResource
+from bitgen.resources.webhooks import WebhooksResource
 from tests.fake_transport import FakeTransport, Request
+from tests.test_account import ME
 
 TOKEN = "session-token-1"
 NEXT_TOKEN = "session-token-2"
 TFA_TOKEN = "tfa-token"
+NO_SCOPE = (
+    "This call needs a scope: call client.useScope() with one of the organizations of the session, "
+    "or give scope to the constructor"
+)
+"""What a call that needs an organization raises, before any request, while a session client has none"""
+ABSENT = object()
+"""A sign-in answer without the key at all"""
 
 
-def account(token: str, length: int = 3600, rememberMe: bool = False) -> str:
-    """An account as the API answers it to a sign-in: the user, and the session to carry. `length` is how long the API
-    gives it, in seconds — what the SDK counts from, rather than the epoch of its end."""
+def account(
+    token: str, length: int = 3600, rememberMe: bool = False, organizations: object = ME["organizations"]
+) -> str:
+    """An account as the API answers it to a sign-in: the user, the organizations they work in, and the session to
+    carry. `length` is how long the API gives it, in seconds — what the SDK counts from, rather than the epoch of its
+    end."""
     now = int(time.time())
     session = {"accessToken": token, "sessionStartAt": now, "sessionEndAt": now + length, "rememberMe": rememberMe}
-    return json.dumps({"uuid": "user-uuid", "session": session})
+    answer: dict[str, Any] = {"uuid": "user-uuid", "organizations": organizations, "session": session}
+    if organizations is ABSENT:
+        del answer["organizations"]
+    return json.dumps(answer)
 
 
 def error(status: int, code: str) -> str:
@@ -40,10 +56,10 @@ def transport() -> FakeTransport:
     return FakeTransport()
 
 
-def signing_in(transport: FakeTransport, remember: bool = False) -> HttpClient:
+def signing_in(transport: FakeTransport, remember: bool = False, scope: str | None = "org-uuid") -> HttpClient:
     """A client signing in with a login and a password"""
     credentials = SessionCredentials("user@example.com", "secret-password", remember, None)
-    return HttpClient(transport, "org-uuid", credentials, "https://api.test", 30.0, f"bitgen-sdk-python/{VERSION}")
+    return HttpClient(transport, scope, credentials, "https://api.test", 30.0, f"bitgen-sdk-python/{VERSION}")
 
 
 def paths(transport: FakeTransport) -> list[str]:
@@ -636,3 +652,104 @@ def test_the_token_of_a_session_is_redacted_from_a_code_that_echoes_it(transport
     with pytest.raises(BitgenError) as caught:
         http.get("/asset")
     assert caught.value.code == "proxy error: Authorization: Bearer [redacted]"
+
+
+# ─── Scope chosen after signing in ───────────────────────────────────────────
+
+
+def test_a_key_always_names_its_organization_a_session_may_go_without_one_never_an_empty_one() -> None:
+    with pytest.raises(ValueError, match=r"^scope must be a non-empty string$"):
+        BitgenClient(apiKey="k")
+    with pytest.raises(ValueError, match=r"^scope must be a non-empty string$"):
+        BitgenClient(scope="", login="user@example.com", password="p")
+    assert BitgenClient(login="user@example.com", password="p").auth.session() is None
+    session = BitgenClient(token=TOKEN).auth.session()
+    assert session is not None and session.token == TOKEN
+
+
+def test_without_a_scope_signing_in_answers_the_organizations_and_a_scoped_call_is_refused_before_any_request(
+    transport: FakeTransport,
+) -> None:
+    http = signing_in(transport, scope=None)
+    auth = AuthResource(http)
+
+    # refused before the lazy sign-in: not even the sign-in leaves
+    with pytest.raises(ValueError, match=re.escape(NO_SCOPE)):
+        http.get("/asset")
+    assert transport.requests == []
+
+    transport.will_answer(202, account(TOKEN))
+    organizations = auth.login().organizations
+    assert organizations is not None and len(organizations) == 1
+    assert organizations[0].uuid == "org-uuid"
+    assert organizations[0].name == "ACME"
+    assert paths(transport) == ["POST https://api.test/account/login"]
+    assert "BITGEN-Scope" not in transport.requests[0].headers
+
+    # signed in, still no organization chosen: refused, nothing sent — the same refusal where the scope is a path
+    # segment or a field of the body
+    for call in (
+        lambda: http.get("/asset"),
+        ApikeysResource(http).list,
+        lambda: WebhooksResource(http).subscribe("a-type"),
+    ):
+        with pytest.raises(ValueError, match=re.escape(NO_SCOPE)):
+            call()
+    assert len(transport.requests) == 1
+
+    # one organization: the application takes it
+    http.useScope(organizations[0].uuid)
+    transport.will_answer(200, '{"count":0}')
+    http.get("/asset")
+    assert transport.last().headers["BITGEN-Scope"] == "org-uuid"
+    assert transport.last().headers["Authorization"] == f"Bearer {TOKEN}"
+
+
+def test_without_a_scope_the_second_factor_and_the_sign_out_go_through_the_header_left_out(
+    transport: FakeTransport,
+) -> None:
+    auth = AuthResource(signing_in(transport, scope=None))
+    transport.will_answer(202, json.dumps({"token": TFA_TOKEN, "checker": "tfa", "isAuth": False}))
+    transport.will_answer(202, account(NEXT_TOKEN))
+    transport.will_answer(202, "[]")
+
+    assert auth.login().organizations is None
+    assert len(auth.tfa("123456").organizations or []) == 1
+    auth.logout()
+
+    assert paths(transport) == [
+        "POST https://api.test/account/login",
+        "PATCH https://api.test/account/login",
+        "DELETE https://api.test/account/login/logout",
+    ]
+    assert all("BITGEN-Scope" not in request.headers for request in transport.requests)
+    assert auth.session() is None
+
+
+def test_the_organizations_stay_with_the_session_and_a_renewal_brings_the_new_ones(transport: FakeTransport) -> None:
+    http = signing_in(transport)
+    auth = AuthResource(http)
+    transport.will_answer(202, account(TOKEN))
+    auth.login()
+
+    assert len(auth.login().organizations or []) == 1
+    held = auth.session()
+    assert held is not None and len(held.organizations or []) == 1
+    assert len(transport.requests) == 1
+
+    # the session is refused: the SDK signs in again, and the answer of that sign-in is what it holds
+    transport.will_answer(401, error(401, "token_missmatch"))
+    transport.will_answer(202, account(NEXT_TOKEN, organizations=[]))
+    transport.will_answer(200, '{"count":0}')
+    http.get("/asset")
+    renewed = auth.session()
+    assert renewed is not None and renewed.organizations == []
+
+    # a session carried from a token comes with no sign-in answer
+    assert auth.use(TOKEN).organizations is None
+
+
+@pytest.mark.parametrize("organizations", [None, ABSENT], ids=["null", "absent"])
+def test_a_user_who_works_nowhere_reads_as_no_organization(transport: FakeTransport, organizations: object) -> None:
+    transport.will_answer(202, account(TOKEN, organizations=organizations))
+    assert AuthResource(signing_in(transport, scope=None)).login().organizations == []

@@ -110,6 +110,25 @@ def main() -> None:  # noqa: PLR0915 - one journey through every resource, it gr
         )
         session = signed_in.auth.login()
         assert (session.token, session.isTfaRequired) == ("A_SESSION_TOKEN", False), session
+
+        # A session signs in without a scope: the organizations come with the sign-in, the application chooses one
+        choosing = BitgenClient(
+            login="user@example.com",
+            password="THEIR_PASSWORD",
+            host="127.0.0.1",
+            port=docs.port,
+            isSsl=False,
+            timeout=5,
+        )
+        try:
+            choosing.customer.list()
+            raise AssertionError("a call that needs a scope went without one")
+        except ValueError as without_scope:
+            assert str(without_scope).startswith("This call needs a scope"), without_scope
+        offered = choosing.auth.login().organizations or []
+        assert len(offered) == 2, offered
+        choosing.useScope(offered[0].uuid)
+        assert choosing.customer.list().count == 1
         assert signed_in.asset.list().count == 4
         signed_in.auth.logout()
         assert signed_in.auth.session() is None

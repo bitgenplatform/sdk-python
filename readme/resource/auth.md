@@ -2,21 +2,20 @@
 
 Two kinds of credentials reach the API. An **API key** belongs to an organization and carries the rights an administrator gave it: it is what a server-to-server integration uses, and it needs no sign-in ([Configuration](../configuration.md#credentials)). The **login and password of a user** open a session instead, and the calls then carry the rights of that user — what an interface of your own needs, where each person acts under their own account.
 
-`client.auth` is that session: the SDK opens it on the first call, carries its token on every request, opens another one when it has run out, and closes it on `logout()`. A client built on an API key has no session, and every method here raises a `ValueError`.
+`client.auth` is that session: the SDK opens it on `login()` — or on the first call, once an organization is chosen —, carries its token on every request, opens another one when it has run out, and closes it on `logout()`. A client built on an API key has no session, and every method here raises a `ValueError`.
 
 ```python
 from bitgen import BitgenClient
 
 client = BitgenClient(
-    scope="YOUR_ORGANIZATION_SCOPE",
     login="user@example.com",
     password="THEIR_PASSWORD",
 )
 ```
 
-Examples use `client`, a `BitgenClient` configured with a login and a password ([Configuration](../configuration.md#session)).
+Examples use `client`, a `BitgenClient` configured with a login and a password, and no organization chosen yet ([Configuration](../configuration.md#session)).
 
-![Signing in with the SDK: the session opened, the second factor, the token carried, the session renewed and closed](../media/sign-in.svg)
+![Signing in with the SDK: the session opened, the second factor, the organization chosen, the token carried, the session renewed and closed](../media/sign-in.svg)
 
 ## Methods
 
@@ -38,7 +37,22 @@ The calls made with a session are not in the logs of an API key ([API keys](apik
 
 Most of the other pages describe what an API key can do — [Your account](account.md), [Organizations](organization.md), [Collaborators](collaborator.md), [Invitations](invitation.md), [Search](search.md) and [Extensions](extension.md) being the ones a session is for, with the review of the documents of an [Identity](identity.md) file. The same resources answer with a session, judged on the rights the user holds: a call a key is allowed may be refused with `403 forbidden_permission`, and a user who holds more — a compliance officer, an owner — may be allowed more. The routes, the parameters and the shape of the answers do not change.
 
-A session belongs to the user, not to an organization: one client serves every organization they collaborate in, `client.useScope()` saying which one the following calls are made in. What that scope bounds is the customer a call aims at — their EUR account, their wallets, their account — which must belong to it (`403 forbidden_role`, or `404 unknown_user` on the account routes). Listing the customers answers what is attached to the user: the customers of every organization they collaborate in.
+A session belongs to the user, not to an organization: one client serves every organization they collaborate in, `client.useScope()` saying which one the following calls are made in. Signing in answers those organizations, and the application chooses: the only one, or the one the person picks among several. The invitations awaiting an answer are among them, with a `collaboration.state` of `WAIT`: leave them aside, or show them apart.
+
+```python
+from bitgen.models import CollaborationState
+
+organizations = client.auth.login().organizations or []
+working = [organization for organization in organizations if organization.collaboration.state != CollaborationState.WAIT]
+
+if len(working) == 1:
+    client.useScope(working[0].uuid)  # one organization: taken by default
+# several: the application shows them, and client.useScope() takes the one the person picks
+
+customers = client.customer.list(limit=10)
+```
+
+Until an organization is chosen, a call that works in one raises a `ValueError` before any request is sent, the sign-in included ([Scope](../configuration.md#scope)); this resource, `client.account.get()` and the public calls of [Your account](account.md) go without. What that scope bounds is the customer a call aims at — their EUR account, their wallets, their account — which must belong to it (`403 forbidden_role`, or `404 unknown_user` on the account routes). Listing the customers answers what is attached to the user: the customers of every organization they collaborate in.
 
 ## Login
 
@@ -46,7 +60,7 @@ A session belongs to the user, not to an organization: one client serves every o
 client.auth.login() -> AuthSession
 ```
 
-Takes nothing: the credentials are those of the configuration. Calling it is optional — the first call of any resource opens the session too — and it is the way to check a password, or to know who is signing in, before anything else is done.
+Takes nothing: the credentials are those of the configuration. It is how the organizations of the user are read before one is chosen; once a scope is given, calling it is optional — the first call of any resource opens the session too — and it is the way to check a password, or to know who is signing in, before anything else is done.
 
 ```python
 session = client.auth.login()
@@ -54,6 +68,7 @@ session = client.auth.login()
 print(session.user)  # CUSTOMER_UUID
 print(session.endAt)  # epoch seconds: an hour later, or a week with `remember`
 print(session.isTfaRequired)  # False
+print(len(session.organizations or []))  # the organizations of the user, to choose from
 ```
 
 Called while a session is already open, it answers that session without signing in again — and with a `token` given in the configuration, where there is nothing to open, it answers that session too. Returns an `AuthSession`:
@@ -66,6 +81,7 @@ Called while a session is already open, it answers that session without signing 
 | `endAt` | Epoch seconds — when it runs out: an hour after `startAt`, a week with `remember` |
 | `rememberMe` | Whether the session was opened for a week — `false` while a second factor is awaited |
 | `isTfaRequired` | `True` when the account carries a second factor and `tfa()` has not been called yet |
+| `organizations` | `list[UserOrganization]` — the organizations of the user, as `client.account.get()` describes them ([Your account](account.md#get)), the invitations awaiting an answer included; `[]` when they work in none. `None` when the SDK holds no sign-in answer: while a second factor is awaited — `tfa()` answers them —, and with a `token` given in the configuration or to `use()`, where `client.account.get()` reads them |
 
 A wrong login or password answers `401 login_failed` — the same code for both, and for an account that cannot sign in. Three refusals in a row lock the account for a while: `429 account_throttled`, which a correct password does not trigger.
 
@@ -130,7 +146,7 @@ A sign-in that still awaits its second factor holds no session the API knows of:
 client.auth.session() -> AuthSession | None
 ```
 
-The session the SDK holds, or `None` when it holds none — no request is sent, and nothing is opened. This is where the `token` to keep elsewhere is read, and when it runs out.
+The session the SDK holds, or `None` when it holds none — no request is sent, and nothing is opened. This is where the `token` to keep elsewhere is read, when it runs out, and the organizations the sign-in answered.
 
 ```python
 client.auth.login()

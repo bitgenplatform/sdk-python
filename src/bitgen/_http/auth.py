@@ -11,6 +11,7 @@ from typing import Any, Protocol
 from bitgen.errors import BitgenError
 from bitgen.models import _cast
 from bitgen.models.auth import AuthSession
+from bitgen.models.collaboration import UserOrganization
 
 LOGIN_PATH = "/account/login"
 """Where a session is opened and completed"""
@@ -100,6 +101,7 @@ class SessionCredentials:
         every call."""
         self._rememberMe = False
         self._tfaPending = False
+        self._organizations: list[UserOrganization] | None = None
         self._lock = threading.RLock()
         """One sign-in at a time: a client shared between threads opens one session, not one per thread. The calls of
         that client wait while it signs in, renews or signs out — the request of a sign-in is sent under the lock, so
@@ -228,6 +230,7 @@ class SessionCredentials:
         self._startAt = read.startAt
         self._endAt = read.endAt
         self._rememberMe = read.rememberMe
+        self._organizations = read.organizations
         length = _length_of(self._startAt, self._endAt)
         self._expiresAt = None if length is None else time.time() + length - _EARLY_RENEWAL
         return self._snapshot()
@@ -240,6 +243,7 @@ class SessionCredentials:
         self._expiresAt = None
         self._rememberMe = False
         self._tfaPending = False
+        self._organizations = None
 
     def _snapshot(self) -> AuthSession:
         return AuthSession(
@@ -249,6 +253,7 @@ class SessionCredentials:
             endAt=self._endAt,
             rememberMe=self._rememberMe,
             isTfaRequired=self._tfaPending,
+            organizations=None if self._organizations is None else list(self._organizations),
         )
 
 
@@ -274,4 +279,5 @@ def read_session(answer: Mapping[str, Any]) -> AuthSession | None:
         endAt=None if tfaPending else _cast.nullable_int(session, "sessionEndAt"),
         rememberMe=not tfaPending and _cast.boolean(session, "rememberMe"),
         isTfaRequired=tfaPending,
+        organizations=None if tfaPending else _cast.objects(answer, "organizations", UserOrganization.from_dict),
     )

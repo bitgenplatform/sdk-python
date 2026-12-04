@@ -65,8 +65,10 @@ def test_use_scope_moves_the_calls_and_refuses_an_empty_scope() -> None:
     [
         pytest.param({"scope": "", "apiKey": "k"}, ValueError, r"^scope must be a non-empty string$", id="empty scope"),
         pytest.param({"scope": "s", "apiKey": ""}, ValueError, r"^apiKey must be a non-empty string$", id="empty key"),
+        # a key always names its organization: left out, the scope is refused like an empty one
+        pytest.param({"apiKey": "k"}, ValueError, r"^scope must be a non-empty string$", id="key without scope"),
         pytest.param(
-            {"scope": None, "apiKey": "k"}, TypeError, r"^scope must be a non-empty string$", id="scope not a string"
+            {"scope": 42, "apiKey": "k"}, TypeError, r"^scope must be a non-empty string$", id="scope not a string"
         ),
         pytest.param(
             {"scope": "s", "apiKey": 42}, TypeError, r"^apiKey must be a non-empty string$", id="key not a string"

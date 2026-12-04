@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from bitgen.models.collaboration import UserOrganization
+
 
 @dataclass(frozen=True, slots=True)
 class AuthSession:
@@ -23,3 +25,7 @@ class AuthSession:
     isTfaRequired: bool
     """`True` when the account carries a second factor and `tfa()` has not been called yet: no call is authenticated
     until then"""
+    organizations: list[UserOrganization] | None = None
+    """The organizations of the user, as the sign-in answered them — an invitation awaiting an answer included
+    (`collaboration.state` `WAIT`); `[]` when they work in none. `None` when the SDK holds no sign-in answer: a token
+    given to the constructor or to `use()`, or a second factor still awaited — `client.account.get()` reads them"""

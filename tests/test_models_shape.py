@@ -43,6 +43,7 @@ from bitgen.models import (
     StakingMovement,
     Strategy,
     Transaction,
+    UserOrganization,
     Wallet,
     WebhookSubscriptions,
 )
@@ -73,6 +74,7 @@ AUTH_SESSION: dict[str, Any] = {
     "endAt": 1_700_003_600,
     "rememberMe": False,
     "isTfaRequired": False,
+    "organizations": [UserOrganization.from_dict(ME["organizations"][0])],
 }
 
 
