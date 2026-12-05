@@ -164,6 +164,8 @@ def journey() -> None:
     created: Created = client.customer.create(
         "jean@valjean.fr", "MANAGER_UUID", locale=Locale.FR, organization=OrganizationCategory.B2B
     )
+    colleague: Created = client.customer.create("ada@acme.fr", "MANAGER_UUID", role=CollaborationRole.EMPLOYEE)
+    del colleague
     listed: Page[Customer] = client.customer.list(offset=0, limit=50, includeClosed=False)
     account: Account = client.customer.get(created)
     same: Account = client.customer.get(listed.items[0])
@@ -669,7 +671,7 @@ client.asset.get(42)  # type: ignore[arg-type]
 client.asset.ticker(AssetRef("u", "ETH", "Ethereum"))  # type: ignore[arg-type]
 AssetState.AVAILABLE = "x"  # type: ignore[misc]
 decimals_as_text: str = client.asset.get(Asset.ETH).baseUnit  # type: ignore[assignment]
-client.customer.create("jean@valjean.fr")  # type: ignore[call-arg]
+client.customer.create("jean@valjean.fr", "m", role=5)  # type: ignore[arg-type]
 client.customer.create("jean@valjean.fr", "m", "Jean")  # type: ignore[misc]
 client.customer.get(AssetRef("u", "ETH", "Ethereum"))  # type: ignore[arg-type]
 client.customer.update("c", notifications={"sms": True})  # type: ignore[arg-type]

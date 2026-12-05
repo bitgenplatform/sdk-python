@@ -43,7 +43,9 @@ A session belongs to the user, not to an organization: one client serves every o
 from bitgen.models import CollaborationState
 
 organizations = client.auth.login().organizations or []
-working = [organization for organization in organizations if organization.collaboration.state != CollaborationState.WAIT]
+working = [
+    organization for organization in organizations if organization.collaboration.state != CollaborationState.WAIT
+]
 
 if len(working) == 1:
     client.useScope(working[0].uuid)  # one organization: taken by default

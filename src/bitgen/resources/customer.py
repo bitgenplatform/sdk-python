@@ -7,9 +7,20 @@ from typing import Any
 from bitgen._http.client import HttpClient
 from bitgen._support import path, user_id, values
 from bitgen.models import _cast
-from bitgen.models.collaboration import Collaboration
+from bitgen.models.collaboration import Collaboration, CollaborationRole
 from bitgen.models.customer import Account, Created, Customer, Locale, Notifications, OrganizationCategory, UserRef
 from bitgen.page import Page
+
+# The roles `create` gives: the plain customer, then the collaborators up to the administrator
+_ROLES = (
+    CollaborationRole.USER,
+    CollaborationRole.EMPLOYEE,
+    CollaborationRole.DEV,
+    CollaborationRole.RESPONSIBLE,
+    CollaborationRole.COMPLIANCE,
+    CollaborationRole.COMPLIANCE_ADMIN,
+    CollaborationRole.ADMIN,
+)
 
 
 class CustomerResource:
@@ -23,7 +34,7 @@ class CustomerResource:
     def create(
         self,
         email: str,
-        manager: str,
+        manager: str | None = None,
         *,
         firstname: str | None = None,
         lastname: str | None = None,
@@ -33,16 +44,27 @@ class CustomerResource:
         canLogin: bool | None = None,
         locale: str | None = None,
         organization: str | None = None,
+        role: str | None = None,
     ) -> Created:
-        """Create a customer of the key's organization — or attach an existing, KYC-validated account to it. By default
-        an activation email is sent: the customer stays `CREATED` and invisible to the financial resources (bank,
-        custody, trading, staking) until they activate (`needActivation=False` skips it).
+        """Create a customer of the organization — or, with `role`, a collaborator — or invite an existing,
+        KYC-validated account to it. By default an activation email is sent: the account stays `CREATED` and invisible
+        to the financial resources (bank, custody, trading, staking) until they activate (`needActivation=False` skips
+        it).
 
         `email` is the login of the customer, `manager` the uuid of the collaborator of the organization who follows
-        them, `fin` a tax identification number (100 characters max), `locale` `FR` (default) or `EN` (a `Locale`
+        them — required with an API key; with a session, the person signed in follows them and this value is not read
+        (BITGEN's administrators excepted).
+        `fin` is a tax identification number (100 characters max), `locale` `FR` (default) or `EN` (a `Locale`
         constant), `organization` the category: `CUSTOMER` (default) or `B2B` (also opens a KYB file) — an
-        `OrganizationCategory` constant; `BUSINESS` is reserved to platform administrators.
+        `OrganizationCategory` constant; `BUSINESS` is reserved to platform administrators. `role` defaults to
+        `CollaborationRole.USER`, a customer; `EMPLOYEE`, `DEV`, `RESPONSIBLE`, `COMPLIANCE`, `COMPLIANCE_ADMIN` or
+        `ADMIN` make the person a collaborator — given only if the manager holds it, or a higher one: otherwise the
+        person is created as a customer, without an error.
         """
+        if isinstance(manager, str) and manager.strip() == "":
+            raise ValueError("manager must be a non-empty string")
+        if manager is None and not self._http.has_session():
+            raise ValueError("manager is required with an API key: the uuid of the collaborator who follows the person")
         account = _compact(
             {
                 "email": values.string(email, "email"),
@@ -57,9 +79,14 @@ class CustomerResource:
         body = _compact(
             {
                 "account": account,
-                # Only the manager comes from the caller: the organization is always the scope, and no role is ever
-                # sent (the API takes ROLE_USER)
-                "group": {"manager": values.string(manager, "manager"), "organization": self._http.scope},
+                # The organization is always the scope: a caller never picks another one
+                "group": _compact(
+                    {
+                        "manager": values.optional_string(manager, "manager"),
+                        "role": values.optional_choice(role, _ROLES, "role"),
+                        "organization": self._http.scope,
+                    }
+                ),
                 "locale": values.optional_choice(locale, Locale.VALUES, "locale"),
                 # `BUSINESS` is reserved to platform administrators: refused here, like any string outside the list
                 "organization": values.optional_choice(organization, OrganizationCategory.VALUES, "organization"),

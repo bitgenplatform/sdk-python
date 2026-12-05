@@ -118,29 +118,44 @@ An empty name or one over 255 characters, an empty list of rights or a blank rig
 
 ### Rights
 
-A key carries the rights given at its creation, by name, and each call checks one: a key without it answers `403 forbidden_permission`. The person who creates the key gives only rights they hold in the organization (`403 cannot_delegate_permission` otherwise): the last column says which role holds each one. The owner and the administrators of the hub of the organization give any of them; `all`, every right at once, can never be given.
+A key carries the rights given at its creation, by name, and each call checks one: a key without it answers `403 forbidden_permission`. The person who creates the key gives only rights they hold in the organization (`403 cannot_delegate_permission` otherwise): the last column says which role holds each one. The owner and the administrators of the hub of the organization give any of them; `all`, every right at once, can never be given. Some rights open nothing with a key: the call they guard takes a session, or no route of this documentation checks them. They are listed so that every right a key carries can be read.
 
 | Right | Methods | Given by |
 |---|---|---|
 | `asset.read` | `asset`: `list`, `get`, `tickers`, `ticker` | Owner, administrator |
+| `network.read` | No method of the SDK | Owner, administrator |
 | `customer.read` | `customer.list`, `collaborator.accounts` | Owner, administrator |
 | `customer.write` | `customer.create`, `identity`: `survey`, `upload`, `renew` | Owner, administrator |
 | `customer.admin` | `invitation.resend` | Owner, administrator |
 | `account.read` | `customer`: `get`, `collaborations` — `dashboard`: `organization`, `customer` | Owner, administrator |
 | `account.write` | `customer.update` | Owner, administrator |
+| `account.admin` | None with a key — `account.close` is kept for the administrators of BITGEN | Owner, administrator |
 | `bank.read` | `bank`: `get`, `operations` | Owner, administrator |
 | `bank.write` | `bank`: `withdraw`, `credit` | Owner, administrator |
+| `bank.admin` | No call checks it today: it opens nothing | Owner, administrator |
 | `custody.read` | `custody`: `wallets`, `wallet`, `portfolio` | Owner, administrator |
 | `custody.write` | `custody.withdraw` — and `custody.wallet` for a wallet that does not exist yet, which it creates | Administrator |
+| `custody.admin` | No call checks it today: it opens nothing | Owner, administrator |
 | `trading.read` | `trading`: `get`, `list` | Owner, administrator |
 | `trading.write` | `trading`: `buy`, `sell` | Administrator |
+| `trading.admin` | No call checks it today: it opens nothing | Owner, administrator |
 | `transaction.read` | `transaction`: `list`, `get` | Owner, administrator |
+| `transaction.write` | No call checks it today: it opens nothing | Administrator |
+| `transaction.admin` | None with a key — `transaction`: `validate`, `complete`, `freeze`, `fail`, `seize`, `escalate`, `request` take the session of the compliance | Owner, administrator |
 | `invoice.read` | `invoice`: `list`, `download` | Owner, administrator |
 | `alert.read` | `alert.list` — the other methods of `alert` take a session | Owner, administrator |
+| `alert.write` | None with a key — `alert`: `report`, `confirmDeclaration` take the session of the compliance | Administrator |
+| `alert.admin` | None with a key — `alert`: `proceed`, `ignore`, `escalate`, `request` take the session of the compliance | Administrator |
+| `intelligence.read` | No method of the SDK | Owner, administrator |
+| `intelligence.write` | No method of the SDK | Administrator |
+| `intelligence.admin` | No call checks it today: it opens nothing | Administrator |
 | `staking.read` | `staking`: `list`, `movements`, `get`, `operations`, `portfolio` | Owner, administrator |
 | `staking.write` | `staking`: `stake`, `rewards`, `unstake` | Administrator |
+| `staking.admin` | No call checks it today: it opens nothing | Owner, administrator |
 | `core.read` | `core`: `list`, `get`, `staking.providers` | Owner, administrator |
 | `application.read` | `core.config`, `extension.installed` | Owner, administrator |
+| `application.write` | None with a key — `core.configure` takes a session | Owner, administrator |
+| `application.admin` | None with a key — `extension`: `request`, `activate`, `suspend`, `cancel` take a session | Owner, administrator |
 | `extension.read` | `extension`: `list`, `get` | Owner, administrator |
 | `bot.read` | `bot`: `list`, `get` | Owner, administrator |
 | `bot.write` | `bot.create` | Owner, administrator |
@@ -149,8 +164,17 @@ A key carries the rights given at its creation, by name, and each call checks on
 | `aitrading.write` | `autotrading`: `create`, `update` | Owner, administrator |
 | `aitrading.admin` | `autotrading`: `pause`, `resume`, `close` | Owner, administrator |
 | `organization.read` | `organization`: `list`, `get`, `search`: `organizations`, `organizationsDetailed`, `findOrganization` | Owner, administrator |
+| `organization.write` | No call checks it today: it opens nothing | Owner, administrator |
 | `organization.admin` | `organization`: `update`, `close` | Owner, administrator |
+| `configuration.read` | None with a key — `organization.config` takes a session | Owner, administrator |
+| `configuration.write` | No call checks it today: it opens nothing | Owner, administrator |
+| `configuration.admin` | None with a key — `organization.configure` takes a session | Owner, administrator |
+| `hub.read` | None with a key — `search`: `hubs`, `hubsDetailed`, `findHub` take a session | Owner, administrator |
+| `bff.search` | No call checks it today: it opens nothing | Owner, administrator |
+| `bff.loadby` | No call checks it today: it opens nothing | Owner, administrator |
 | `user.read` | `collaborator.list`, `search.collaboratorsDetailed` | Owner, administrator |
+| `user.write` | No call checks it today: it opens nothing | Owner, administrator |
+| `user.admin` | No call checks it today: it opens nothing | Owner, administrator |
 | `collaboration.read` | `collaborator`: `collaborations`, `get` — and the link `customer.collaborations` answers: without this right, its list comes back empty | Owner, administrator |
 | `collaboration.write` | `collaborator.add` | Owner, administrator |
 | `collaboration.admin` | `collaborator`: `assign`, `update`, `remove`, `removeRole`, `invitation.resendActivation` | Owner, administrator |
@@ -159,7 +183,11 @@ A key carries the rights given at its creation, by name, and each call checks on
 | `webhooks.admin` | `webhooks`: `activate`, `updateEndpoint`, `regenerate` | Owner, administrator |
 | `webhook.read` | `webhooks`: `catalog`, `catalogItem` | Owner, administrator |
 | `apikey.read` | `apikeys`: `list`, `get`, `logs` | Owner, administrator |
+| `apikey.write` | None with a key — `apikeys.create` takes a session | Owner, administrator |
 | `apikey.admin` | `apikeys.revoke` | Owner, administrator |
+| `access.read` | No method of the SDK | Owner, administrator |
+| `role.read` | No method of the SDK | Owner, administrator |
+| `permission.read` | No method of the SDK | Owner, administrator |
 
 ## Revoke
 

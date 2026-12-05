@@ -1,3 +1,14 @@
+## [1.2.3] - 2026-12-05
+
+### Added
+- `role` in `client.customer.create()`: the role of the person — `CollaborationRole.USER` (default), or a collaborator's role up to `ADMIN`
+
+### Changed
+- `manager` of `customer.create` is optional with a session, where the person signed in follows the customer; with an API key it is still required, and now refused with a `ValueError` before any request when missing or empty
+- `customer.create` refuses a role it does not give (`ROLE_APP`, `ROLE_OWNER`, any other value) with a `ValueError` before any request
+- Documentation: [Customers](readme/resource/customer.md) — creating a collaborator, the role kept only when the manager holds it, and the errors of `create` (role, manager, seats of the plan)
+- Documentation: the rights of [API keys](readme/resource/apikeys.md#rights) list every right an administrator may give, 66 instead of 38, and say which open nothing with a key
+
 ## [1.2.2] - 2026-12-04
 
 ### Added

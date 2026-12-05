@@ -72,6 +72,10 @@ class HttpClient:
             raise ValueError("client.auth needs a login and a password, or a token, in the configuration")
         return self._credentials
 
+    def has_session(self) -> bool:
+        """Whether the client signs in a person, rather than calling with an API key"""
+        return isinstance(self._credentials, SessionCredentials)
+
     def require_session(self, call: str) -> None:
         """Refuses, before any request, a call only a signed-in person may make: the API would answer
         `400 missing_account_id` or refuse the whole call."""

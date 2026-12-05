@@ -13,6 +13,7 @@ from bitgen._http.auth import SessionCredentials
 from bitgen._http.client import HttpClient
 from bitgen.models import (
     Account,
+    CollaborationRole,
     Created,
     Customer,
     CustomerState,
@@ -170,7 +171,7 @@ def last_body(transport: FakeTransport) -> Any:
     return json.loads(body)
 
 
-def test_create_sends_the_exact_body_with_the_scope_as_organization_and_no_role(
+def test_create_sends_the_exact_body_with_the_scope_as_organization(
     customer: CustomerResource, transport: FakeTransport
 ) -> None:
     transport.will_answer(201, '{"uuid":"c-1"}')
@@ -199,6 +200,78 @@ def test_create_sends_the_exact_body_with_the_scope_as_organization_and_no_role(
         "group": {"manager": "m", "organization": "org-uuid"},
         "locale": "EN",
         "organization": "B2B",
+    }
+
+
+ROLES = [
+    "ROLE_USER",
+    "ROLE_EMPLOYEE",
+    "ROLE_DEV",
+    "ROLE_RESPONSIBLE",
+    "ROLE_COMPLIANCE",
+    "ROLE_COMPLIANCE_ADMIN",
+    "ROLE_ADMIN",
+]
+ROLE_MESSAGE = (
+    r"^role must be ROLE_USER, ROLE_EMPLOYEE, ROLE_DEV, ROLE_RESPONSIBLE, ROLE_COMPLIANCE, ROLE_COMPLIANCE_ADMIN"
+    r" or ROLE_ADMIN$"
+)
+REQUIRED_MESSAGE = r"^manager is required with an API key: the uuid of the collaborator who follows the person$"
+
+
+@pytest.mark.parametrize("role", ROLES)
+def test_create_sends_the_role_as_given(customer: CustomerResource, transport: FakeTransport, role: str) -> None:
+    transport.will_answer(201, '{"uuid":"c-1"}')
+    customer.create("a@b.c", "m", role=role)
+    assert last_body(transport) == {
+        "account": {"email": "a@b.c"},
+        "group": {"manager": "m", "role": role, "organization": "org-uuid"},
+    }
+
+
+@pytest.mark.parametrize("role", ["ROLE_APP", "ROLE_OWNER", "ROLE_SUPER_ADMIN", "role_admin", "ADMIN", ""])
+def test_a_role_create_does_not_give_is_refused_before_any_request(
+    customer: CustomerResource, session: CustomerResource, transport: FakeTransport, role: str
+) -> None:
+    with pytest.raises(ValueError, match=ROLE_MESSAGE):
+        customer.create("a@b.c", "m", role=role)
+    with pytest.raises(ValueError, match=ROLE_MESSAGE):
+        session.create("a@b.c", role=role)
+    with pytest.raises(TypeError, match=r"^role must be a string"):
+        customer.create("a@b.c", "m", role=5)  # type: ignore[arg-type]
+    assert transport.requests == []
+
+
+def test_the_manager_is_required_with_a_key_and_optional_with_a_session(
+    customer: CustomerResource, session: CustomerResource, transport: FakeTransport
+) -> None:
+    with pytest.raises(ValueError, match=REQUIRED_MESSAGE):
+        customer.create("a@b.c")
+    with pytest.raises(ValueError, match=REQUIRED_MESSAGE):
+        customer.create("a@b.c", role=CollaborationRole.ADMIN)
+    for manager in ("", "   "):
+        with pytest.raises(ValueError, match=r"^manager must be a non-empty string$"):
+            customer.create("a@b.c", manager)
+        with pytest.raises(ValueError, match=r"^manager must be a non-empty string$"):
+            session.create("a@b.c", manager)
+    with pytest.raises(TypeError, match=r"^manager must be a string$"):
+        session.create("a@b.c", 5)  # type: ignore[arg-type]
+    assert transport.requests == []
+    # with a session, the person signed in follows the customer: no manager is sent
+    transport.will_answer(201, '{"uuid":"c-1"}')
+    session.create("a@b.c")
+    assert last_body(transport) == {"account": {"email": "a@b.c"}, "group": {"organization": "org-uuid"}}
+    transport.will_answer(201, '{"uuid":"c-1"}')
+    session.create("a@b.c", role=CollaborationRole.COMPLIANCE)
+    assert last_body(transport) == {
+        "account": {"email": "a@b.c"},
+        "group": {"role": "ROLE_COMPLIANCE", "organization": "org-uuid"},
+    }
+    transport.will_answer(201, '{"uuid":"c-1"}')
+    session.create("a@b.c", "m")
+    assert last_body(transport) == {
+        "account": {"email": "a@b.c"},
+        "group": {"manager": "m", "organization": "org-uuid"},
     }
 
 
